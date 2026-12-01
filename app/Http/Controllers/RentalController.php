@@ -955,12 +955,23 @@ public function updateArmadaStatus(Request $r, Armada $armada)
 
         $totalPemesanan = $orders->count();
 
-        $totalPendapatan = $orders
-            ->filter(function ($order) {
-                return $order->pembayaran &&
-                    $order->pembayaran->status_pembayaran === 'Dibayar';
-            })
-            ->sum('total_biaya');
+        $paidOrders = $orders->filter(function ($order) {
+            return $order->pembayaran &&
+                $order->pembayaran->status_pembayaran === 'Dibayar';
+        });
+
+        $totalPendapatan = $paidOrders->sum('total_biaya');
+
+        $totalFeeArmada = $paidOrders->sum(function ($order) {
+            $hargaArmada = (float) ($order->armada?->harga_sewa ?? 0);
+            $durasi = (int) ($order->durasi ?? 0);
+
+            return $hargaArmada > 0 && $durasi > 0
+                ? min((float) $order->total_biaya, $hargaArmada * $durasi)
+                : (float) $order->total_biaya;
+        });
+
+        $totalFeeSupir = max(0, (float) $totalPendapatan - (float) $totalFeeArmada);
 
         $pemesananAktif = $orders
             ->whereIn('status', ['Dikonfirmasi', 'Dalam Perjalanan'])
@@ -977,6 +988,8 @@ public function updateArmadaStatus(Request $r, Armada $armada)
             'orders',
             'filters',
             'totalPemesanan',
+            'totalFeeArmada',
+            'totalFeeSupir',
             'totalPendapatan',
             'pemesananAktif',
             'pemesananMenunggu'
