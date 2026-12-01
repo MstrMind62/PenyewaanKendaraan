@@ -5,7 +5,6 @@
 
 @push('styles')
 <style>
-<<<<<<< HEAD
     :root {
         --dash-bg: #080b12;
         --dash-panel: #111b27;
@@ -15,10 +14,8 @@
         --dash-text: #f4f7fb;
         --dash-muted: #a2adbb;
         --dash-border: rgba(255,255,255,.09);
-    }   
+    }
 
-=======
->>>>>>> origin/gerald-update-ui
     .admin-dashboard {
         color: #202A35;
         font-family: 'DM Sans', sans-serif;
@@ -775,8 +772,6 @@
         font-weight: 800;
     }
 
-<<<<<<< HEAD
-
     /* Kalender jadwal sopir: warna diselaraskan dengan tema gelap dashboard */
     .admin-dashboard .driver-calendar-card { margin: 24px 0; overflow: hidden; }
     .admin-dashboard .driver-calendar {
@@ -788,45 +783,20 @@
     .admin-dashboard .driver-calendar-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
     .admin-dashboard .driver-calendar-title { margin:0; color:var(--dash-text); font-size:22px; font-weight:600; }
     .admin-dashboard .driver-calendar-nav { display:flex; gap:8px; }
-    .admin-dashboard .driver-calendar-nav button {
-        width:34px; height:34px; border:1px solid var(--dash-border); border-radius:8px;
-        background:rgba(255,255,255,.035); color:var(--dash-teal); font-size:23px;
-        line-height:1; cursor:pointer; padding:0; transition:.18s ease;
-    }
-    .admin-dashboard .driver-calendar-nav button:hover {
-        background:rgba(66,214,197,.12); border-color:rgba(66,214,197,.38);
-    }
+    .admin-dashboard .driver-calendar-nav button { width:34px; height:34px; border:1px solid var(--dash-border); border-radius:8px; background:rgba(255,255,255,.035); color:var(--dash-teal); font-size:23px; line-height:1; cursor:pointer; padding:0; transition:.18s ease; }
+    .admin-dashboard .driver-calendar-nav button:hover { background:rgba(66,214,197,.12); border-color:rgba(66,214,197,.38); }
     .admin-dashboard .driver-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
     .admin-dashboard .driver-calendar-weekday { text-align:center; color:var(--dash-muted); font-size:13px; font-weight:600; padding:4px 0 8px; }
-    .admin-dashboard .driver-calendar-day {
-        min-height:72px; border:1px solid rgba(255,255,255,.10); border-radius:9px;
-        padding:6px; background:rgba(255,255,255,.025); overflow:hidden;
-        transition:border-color .18s ease, background .18s ease;
-    }
-    .admin-dashboard .driver-calendar-day:not(.empty):hover {
-        border-color:rgba(66,214,197,.35); background:rgba(66,214,197,.045);
-    }
+    .admin-dashboard .driver-calendar-day { min-height:72px; border:1px solid rgba(255,255,255,.10); border-radius:9px; padding:6px; background:rgba(255,255,255,.025); overflow:hidden; transition:border-color .18s ease, background .18s ease; }
+    .admin-dashboard .driver-calendar-day:not(.empty):hover { border-color:rgba(66,214,197,.35); background:rgba(66,214,197,.045); }
     .admin-dashboard .driver-calendar-day.empty { border-color:transparent; background:transparent; }
     .admin-dashboard .driver-calendar-date { color:#e8eef5; font-size:14px; font-weight:600; margin-bottom:6px; }
-    .admin-dashboard .driver-calendar-event {
-        display:block; background:rgba(66,214,197,.12); border:1px solid rgba(66,214,197,.15);
-        color:#72e5d6; border-radius:5px; padding:2px 5px; margin-top:4px;
-        font-size:12px; line-height:1.35; overflow-wrap:anywhere;
-    }
+    .admin-dashboard .driver-calendar-event { display:block; background:rgba(66,214,197,.12); border:1px solid rgba(66,214,197,.15); color:#72e5d6; border-radius:5px; padding:2px 5px; margin-top:4px; font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
     .admin-dashboard .driver-calendar-empty { color:var(--dash-muted); font-size:12px; }
-    @media (max-width: 650px) {
-        .admin-dashboard .driver-calendar { padding:10px; }
-        .admin-dashboard .driver-calendar-day { min-height:58px; padding:4px; }
-        .admin-dashboard .driver-calendar-event { font-size:10px; padding:2px 3px; }
-        .admin-dashboard .driver-calendar-title { font-size:18px; }
-        .admin-dashboard .driver-calendar-grid { gap:3px; }
-    }
 
-=======
     /* =========================
        RESPONSIVE
     ========================= */
->>>>>>> origin/gerald-update-ui
     @media (max-width: 1100px) {
         .admin-dashboard .stats-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1003,11 +973,7 @@
         </div>
     </section>
 
-<<<<<<< HEAD
-{{-- TABEL PESANAN --}}
-=======
     {{-- TABEL PESANAN --}}
->>>>>>> origin/gerald-update-ui
     <div class="section-heading">
         <div>
             <h2>Pesanan Terbaru</h2>
@@ -1023,17 +989,14 @@
                 <p>Perubahan status akan dikirim ke sistem setelah tombol Simpan ditekan.</p>
             </div>
         </div>
-<<<<<<< HEAD
         <div class="order-filters" style="display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--dash-border)">
+            <label class="searchbox" style="flex:1;min-width:240px">
+                <span>⌕</span>
+                <input id="ordersSearch" type="search" placeholder="Cari ID, customer, kendaraan..." aria-label="Cari pesanan">
+            </label>
             <button type="button" class="btn secondary order-filter active" data-filter="all">Semua Pemesanan</button>
             <button type="button" class="btn secondary order-filter" data-filter="without">Tanpa Supir</button>
             <button type="button" class="btn secondary order-filter" data-filter="with">Dengan Supir</button>
-=======
-        <div class="order-filters">
-            <button type="button" class="order-filter active" data-filter="all">Semua Pemesanan</button>
-            <button type="button" class="order-filter" data-filter="without">Tanpa Supir</button>
-            <button type="button" class="order-filter" data-filter="with">Dengan Supir</button>
->>>>>>> origin/gerald-update-ui
         </div>
 
         <div class="table-wrap">
@@ -1051,7 +1014,7 @@
 
                 <tbody>
                     @forelse($orders as $o)
-                        <tr data-driver="{{ $o->menggunakan_sopir ? 'with' : 'without' }}">
+                        <tr data-driver="{{ $o->menggunakan_sopir ? 'with' : 'without' }}" data-search="{{ strtolower($o->id_pemesanan . ' ' . ($o->customer->nama ?? '') . ' ' . ($o->armada->nama_kendaraan ?? '')) }}">
                             <td>
                                 <span class="order-id">#{{ $o->id_pemesanan }}</span>
                             </td>
@@ -1244,12 +1207,23 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const buttons = document.querySelectorAll('.order-filter');
+    const search = document.getElementById('ordersSearch');
     const rows = document.querySelectorAll('#orders-table tbody tr[data-driver]');
+    let activeFilter = 'all';
+    function applyOrderFilters() {
+        const term = (search?.value || '').trim().toLowerCase();
+        rows.forEach(row => {
+            const matchesDriver = activeFilter === 'all' || row.dataset.driver === activeFilter;
+            const matchesSearch = !term || (row.dataset.search || '').includes(term);
+            row.style.display = matchesDriver && matchesSearch ? '' : 'none';
+        });
+    }
     buttons.forEach(button => button.addEventListener('click', () => {
-        const filter = button.dataset.filter;
+        activeFilter = button.dataset.filter;
         buttons.forEach(item => item.classList.toggle('active', item === button));
-        rows.forEach(row => { row.style.display = filter === 'all' || row.dataset.driver === filter ? '' : 'none'; });
+        applyOrderFilters();
     }));
+    search?.addEventListener('input', applyOrderFilters);
 
     // Kalender jadwal sopir dengan navigasi bulan.
     const calendar = document.getElementById('driver-calendar');
@@ -1319,12 +1293,23 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const buttons = document.querySelectorAll('.order-filter');
+    const search = document.getElementById('ordersSearch');
     const rows = document.querySelectorAll('#orders-table tbody tr[data-driver]');
+    let activeFilter = 'all';
+    function applyOrderFilters() {
+        const term = (search?.value || '').trim().toLowerCase();
+        rows.forEach(row => {
+            const matchesDriver = activeFilter === 'all' || row.dataset.driver === activeFilter;
+            const matchesSearch = !term || (row.dataset.search || '').includes(term);
+            row.style.display = matchesDriver && matchesSearch ? '' : 'none';
+        });
+    }
     buttons.forEach(button => button.addEventListener('click', () => {
-        const filter = button.dataset.filter;
+        activeFilter = button.dataset.filter;
         buttons.forEach(item => item.classList.toggle('active', item === button));
-        rows.forEach(row => { row.style.display = filter === 'all' || row.dataset.driver === filter ? '' : 'none'; });
+        applyOrderFilters();
     }));
+    search?.addEventListener('input', applyOrderFilters);
 
     // Kalender jadwal sopir dengan navigasi bulan.
     const calendar = document.getElementById('driver-calendar');
