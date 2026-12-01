@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Kelola Armada')
@@ -11,7 +10,7 @@
         display: flex;
         flex-direction: column;
         gap: 26px;
-        color: #f1f5f9;
+        color: #202A35;
     }
 
     .fleet-page * {
@@ -27,14 +26,15 @@
     }
 
     .fleet-heading h1 {
-        font-size: 25px;
-        font-weight: 750;
-        margin: 0 0 7px;
-        color: #f8fafc;
+        font-size: clamp(24px, 3vw, 30px);
+        font-weight: 800;
+        letter-spacing: -0.8px;
+        margin: 0 0 6px;
+        color: #202A35;
     }
 
     .fleet-heading p {
-        color: #94a3b8;
+        color: #6B7280;
         font-size: 14px;
         margin: 0;
     }
@@ -43,22 +43,22 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 10px 16px;
-        border: 1px solid rgba(66, 220, 195, .2);
-        background: rgba(66, 220, 195, .09);
-        color: #4ee1c5;
-        border-radius: 12px;
+        padding: 9px 16px;
+        border: 1px solid #FFE0C2;
+        background: linear-gradient(135deg, #FFF0DF, #FFD3E0);
+        color: #D97706;
+        border-radius: 30px;
         font-size: 13px;
-        font-weight: 650;
+        font-weight: 700;
         white-space: nowrap;
     }
 
     .fleet-panel {
-        background: #111820;
-        border: 1px solid #26323e;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
         border-radius: 16px;
         padding: 25px;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, .12);
+        box-shadow: 0 8px 24px rgba(32, 42, 53, 0.05);
     }
 
     .fleet-panel-header {
@@ -69,33 +69,35 @@
     }
 
     .fleet-panel-icon {
-        width: 43px;
-        height: 43px;
+        width: 44px;
+        height: 44px;
         display: flex;
         align-items: center;
         justify-content: center;
         border-radius: 12px;
-        background: rgba(66, 220, 195, .12);
-        color: #4ee1c5;
+        background: linear-gradient(135deg, #FFF0DF, #FFD6E2);
+        color: #F28C28;
         font-size: 21px;
+        font-weight: 800;
     }
 
     .fleet-panel-header h2 {
-        margin: 0 0 5px;
+        margin: 0 0 4px;
         font-size: 18px;
-        color: #f8fafc;
+        font-weight: 800;
+        color: #202A35;
     }
 
     .fleet-panel-header p {
         margin: 0;
-        color: #8493a3;
-        font-size: 12px;
+        color: #6B7280;
+        font-size: 13px;
     }
 
     .fleet-form-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 19px;
+        gap: 18px;
     }
 
     .fleet-form-grid .span-2 {
@@ -111,14 +113,14 @@
     .fleet-field {
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 8px;
         min-width: 0;
     }
 
     .fleet-field label {
-        color: #cbd5e1;
+        color: #202A35;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 700;
     }
 
     .fleet-field input,
@@ -126,28 +128,33 @@
         width: 100%;
         min-height: 44px;
         padding: 10px 13px;
-        color: #f1f5f9;
-        background: #0b1118;
-        border: 1px solid #344252;
-        border-radius: 9px;
+        color: #202A35;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
         outline: none;
+        font-family: inherit;
         font-size: 13px;
-        transition: .2s ease;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .fleet-field input::placeholder {
+        color: #9CA3AF;
     }
 
     .fleet-field input:focus,
     .fleet-field select:focus {
-        border-color: #42dcc3;
-        box-shadow: 0 0 0 3px rgba(66, 220, 195, .10);
+        border-color: #F28C28;
+        box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.14);
     }
 
     .fleet-field select option {
-        background: #111820;
-        color: #f1f5f9;
+        background: #FFFFFF;
+        color: #202A35;
     }
 
     .fleet-help {
-        color: #718096;
+        color: #6B7280;
         font-size: 11px;
         line-height: 1.5;
     }
@@ -155,9 +162,9 @@
     .fleet-form-footer {
         display: flex;
         justify-content: flex-end;
-        margin-top: 23px;
+        margin-top: 22px;
         padding-top: 20px;
-        border-top: 1px solid #26323e;
+        border-top: 1px solid #E5E7EB;
     }
 
     .fleet-btn-add,
@@ -165,8 +172,9 @@
     .fleet-btn-delete {
         border: none;
         cursor: pointer;
-        font-weight: 650;
-        transition: .2s ease;
+        font-family: inherit;
+        font-weight: 700;
+        transition: background-position 0.4s ease, transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -176,17 +184,27 @@
 
     .fleet-btn-add {
         min-height: 44px;
-        padding: 0 20px;
+        padding: 0 22px;
         border-radius: 10px;
-        color: #06251f;
-        background: #42dcc3;
+        color: #FFFFFF;
+        background: linear-gradient(135deg, #F7A04A 0%, #F5817A 55%, #EE6A93 100%);
+        background-size: 200% 200%;
+        background-position: 0% 50%;
         font-size: 13px;
+        box-shadow: 0 8px 20px rgba(238, 106, 147, 0.28);
     }
 
     .fleet-btn-add:hover,
     .fleet-btn-save:hover {
-        background: #62ead3;
-        transform: translateY(-1px);
+        background-position: 100% 50%;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px rgba(238, 106, 147, 0.36);
+    }
+
+    .fleet-btn-add:active,
+    .fleet-btn-save:active,
+    .fleet-btn-delete:active {
+        transform: scale(0.96);
     }
 
     .fleet-list-heading {
@@ -197,23 +215,25 @@
     }
 
     .fleet-list-heading h2 {
-        margin: 0 0 6px;
+        margin: 0 0 5px;
         font-size: 21px;
-        color: #f8fafc;
+        font-weight: 800;
+        letter-spacing: -0.4px;
+        color: #202A35;
     }
 
     .fleet-list-heading p {
         margin: 0;
-        color: #8493a3;
+        color: #6B7280;
         font-size: 13px;
     }
 
     .fleet-table-card {
-        background: #111820;
-        border: 1px solid #26323e;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
         border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, .12);
+        box-shadow: 0 8px 24px rgba(32, 42, 53, 0.05);
     }
 
     .fleet-table-top {
@@ -221,18 +241,20 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 19px 22px;
-        border-bottom: 1px solid #26323e;
+        padding: 19px 24px;
+        border-bottom: 1px solid #E5E7EB;
     }
 
     .fleet-table-top strong {
-        color: #e2e8f0;
-        font-size: 14px;
+        color: #202A35;
+        font-size: 15px;
+        font-weight: 800;
     }
 
     .fleet-table-top span {
-        color: #7f91a3;
+        color: #6B7280;
         font-size: 12px;
+        font-weight: 600;
     }
 
     .fleet-table-scroll {
@@ -248,24 +270,24 @@
     }
 
     .fleet-table thead {
-        background: #18232e;
+        background: linear-gradient(180deg, #F8F7FA 0%, #FFF5F8 100%);
     }
 
     .fleet-table th {
-        padding: 16px 17px;
-        color: #8fa2b5;
+        padding: 15px 18px;
+        color: #6B7280;
         font-size: 11px;
-        font-weight: 700;
+        font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: .65px;
+        letter-spacing: .6px;
         white-space: nowrap;
-        border-bottom: 1px solid #2b3946;
+        border-bottom: 1px solid #E5E7EB;
     }
 
     .fleet-table td {
-        padding: 17px;
-        border-bottom: 1px solid #24303b;
-        color: #dbe4ed;
+        padding: 17px 18px;
+        border-bottom: 1px solid #E5E7EB;
+        color: #202A35;
         font-size: 13px;
         vertical-align: middle;
     }
@@ -275,7 +297,7 @@
     }
 
     .fleet-table tbody tr:hover {
-        background: rgba(66, 220, 195, .035);
+        background: #FFF9FB;
     }
 
     .fleet-table tbody tr:last-child td {
@@ -285,76 +307,72 @@
     .fleet-vehicle {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
         min-width: 145px;
     }
 
     .fleet-vehicle strong {
-        color: #f1f5f9;
+        color: #202A35;
         font-size: 14px;
         font-weight: 700;
     }
 
     .fleet-vehicle small {
-        color: #718096;
+        color: #6B7280;
         font-size: 11px;
     }
 
     .fleet-type {
         display: inline-flex;
-        padding: 6px 10px;
-        background: #202d39;
-        border: 1px solid #30404e;
-        color: #b9c8d7;
-        border-radius: 7px;
+        padding: 6px 12px;
+        background: linear-gradient(135deg, #FFF0DF, #FFDCE6);
+        color: #D97706;
+        border-radius: 20px;
         font-size: 11px;
+        font-weight: 700;
         white-space: nowrap;
     }
 
     .fleet-price {
-        color: #4ee1c5;
-        font-weight: 700;
+        background: linear-gradient(100deg, #F28C28, #EE6A93);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: #F28C28;
+        font-weight: 800;
         white-space: nowrap;
     }
 
     .fleet-stock {
-        color: #e2e8f0;
+        color: #202A35;
         font-weight: 700;
         white-space: nowrap;
     }
 
-    .fleet-status {
-        display: inline-flex;
-        align-items: center;
+    .fleet-status-form {
+        display: flex;
+        flex-direction: column;
         gap: 7px;
-        padding: 7px 10px;
-        border-radius: 30px;
-        font-size: 11px;
-        font-weight: 650;
-        white-space: nowrap;
+        min-width: 150px;
     }
 
-    .fleet-status::before {
-        content: '';
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: currentColor;
+    .fleet-status-select {
+        width: 100%;
+        padding: 9px 10px;
+        color: #202A35;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 9px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .fleet-status.available {
-        color: #4ee1a0;
-        background: rgba(46, 204, 113, .10);
-    }
-
-    .fleet-status.rented {
-        color: #f5c76b;
-        background: rgba(245, 199, 107, .10);
-    }
-
-    .fleet-status.maintenance {
-        color: #fb8585;
-        background: rgba(251, 133, 133, .10);
+    .fleet-status-select:focus {
+        border-color: #F28C28;
+        box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.14);
     }
 
     .fleet-stock-form {
@@ -365,49 +383,56 @@
     }
 
     .fleet-stock-form input {
-        width: 65px;
+        width: 68px;
         height: 36px;
-        padding: 0 9px;
-        color: #f1f5f9;
-        background: #0b1118;
-        border: 1px solid #344252;
-        border-radius: 7px;
+        padding: 0 10px;
+        color: #202A35;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 9px;
         outline: none;
-        font-size: 12px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
     }
 
     .fleet-stock-form input:focus {
-        border-color: #42dcc3;
+        border-color: #F28C28;
+        box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.14);
     }
 
     .fleet-btn-save {
         min-height: 36px;
-        padding: 0 12px;
-        color: #06251f;
-        background: #42dcc3;
-        border-radius: 7px;
-        font-size: 11px;
+        padding: 0 13px;
+        color: #FFFFFF;
+        background: linear-gradient(135deg, #F7A04A 0%, #F5817A 55%, #EE6A93 100%);
+        background-size: 200% 200%;
+        background-position: 0% 50%;
+        border-radius: 9px;
+        font-size: 12px;
+        box-shadow: 0 6px 14px rgba(238, 106, 147, 0.24);
     }
 
     .fleet-btn-delete {
         min-height: 36px;
-        padding: 0 12px;
-        color: #ff8c8c;
-        background: rgba(239, 68, 68, .10);
-        border: 1px solid rgba(239, 68, 68, .20);
-        border-radius: 7px;
-        font-size: 11px;
+        padding: 0 13px;
+        color: #BE123C;
+        background: #FFF1F5;
+        border: 1px solid #FECDD3;
+        border-radius: 9px;
+        font-size: 12px;
     }
 
     .fleet-btn-delete:hover {
-        color: #fff;
-        background: #dc4545;
+        color: #FFFFFF;
+        background: #DC3545;
+        border-color: #DC3545;
     }
 
     .fleet-empty {
         padding: 55px 20px;
         text-align: center;
-        color: #8292a3;
+        color: #6B7280;
     }
 
     .fleet-empty-icon {
@@ -417,14 +442,14 @@
 
     .fleet-empty strong {
         display: block;
-        color: #dbe4ed;
+        color: #202A35;
         font-size: 15px;
         margin-bottom: 6px;
     }
 
     .fleet-empty p {
         margin: 0;
-        font-size: 12px;
+        font-size: 13px;
     }
 
     @media (max-width: 900px) {
@@ -439,7 +464,7 @@
         }
 
         .fleet-heading h1 {
-            font-size: 21px;
+            font-size: 22px;
         }
 
         .fleet-panel {
@@ -640,17 +665,6 @@
                 <tbody>
                     @forelse ($armadas as $a)
 
-                        @php
-                            $status = strtolower($a->status_ketersediaan ?? '');
-
-                            $statusClass = match ($status) {
-                                'tersedia' => 'available',
-                                'disewa' => 'rented',
-                                'perawatan' => 'maintenance',
-                                default => 'maintenance',
-                            };
-                        @endphp
-
                         <tr>
 
                             {{-- NAMA KENDARAAN --}}
@@ -682,28 +696,19 @@
                                 </span>
                             </td>
 
-                            
                             {{-- STATUS --}}
                             <td>
                                 <form
                                     method="POST"
                                     action="{{ route('admin.armada.status', $a) }}"
-                                    style="display:flex; flex-direction:column; gap:7px; min-width:145px;"
+                                    class="fleet-status-form"
                                 >
                                     @csrf
                                     @method('PATCH')
 
                                     <select
                                         name="status_ketersediaan"
-                                        style="
-                                            width:100%;
-                                            padding:9px 10px;
-                                            color:#f1f5f9;
-                                            background:#0b1118;
-                                            border:1px solid #344252;
-                                            border-radius:7px;
-                                            font-size:12px;
-                                        "
+                                        class="fleet-status-select"
                                     >
                                         <option value="tersedia"
                                             @selected($a->status_ketersediaan === 'tersedia')>
@@ -726,7 +731,6 @@
                                     </button>
                                 </form>
                             </td>
-
 
                             {{-- KELOLA STOK --}}
                             <td>

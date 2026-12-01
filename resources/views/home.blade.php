@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'DriveEase - Rental Kendaraan Terpercaya')
+@section('title', 'SK - Rental Kendaraan Terpercaya')
 
 @push('styles')
 <style>
@@ -170,73 +170,9 @@
     .section-link { color: #F28C28; font-size: 13px; font-weight: 700; }
     .section-link:hover { color: #E47713; }
 
-    /* ---------- FILTER & SEARCH ---------- */
+    /* ---------- FILTER ---------- */
 
-    .cars-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 22px;
-    }
-
-    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    .home-search-wrap {
-        position: relative;
-        display: flex;
-        align-items: center;
-        margin-left: auto;
-    }
-
-    .home-search-icon {
-        position: absolute;
-        left: 14px;
-        font-size: 13px;
-        color: #9CA3AF;
-        pointer-events: none;
-    }
-
-    .home-search-input {
-        width: 240px;
-        padding: 9px 34px 9px 36px;
-        border: 1px solid #E5E7EB;
-        border-radius: 30px;
-        background: white;
-        color: #202A35;
-        font: inherit;
-        font-size: 13px;
-        font-weight: 500;
-        outline: none;
-        transition: border-color .2s, box-shadow .2s;
-    }
-
-    .home-search-input::placeholder { color: #9CA3AF; }
-    .home-search-input:hover { border-color: #F6C28E; }
-    .home-search-input:focus {
-        border-color: #F28C28;
-        box-shadow: 0 0 0 3px rgba(242,140,40,0.12);
-    }
-
-    .home-search-clear {
-        position: absolute;
-        right: 9px;
-        width: 20px;
-        height: 20px;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        border: 0;
-        border-radius: 50%;
-        background: #FFF0DF;
-        color: #D97706;
-        font-size: 11px;
-        font-weight: 800;
-        cursor: pointer;
-    }
-
-    .home-search-clear.show { display: inline-flex; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
 
     .filter-chip {
         padding: 9px 16px;
@@ -984,33 +920,17 @@
 
         </div>
 
-        {{-- Filter & Search bar --}}
+        {{-- Filter berdasarkan tipe kendaraan --}}
         @php
             $tipeList = $armadas->pluck('tipe')->filter()->unique()->values();
         @endphp
 
-        @if($armadas->count())
-            <div class="cars-toolbar">
-                @if($tipeList->count() > 1)
-                    <div class="filter-bar" id="filterBar">
-                        <button type="button" class="filter-chip active" data-filter="all">Semua</button>
-                        @foreach($tipeList as $tipe)
-                            <button type="button" class="filter-chip" data-filter="{{ $tipe }}">{{ $tipe }}</button>
-                        @endforeach
-                    </div>
-                @endif
-
-                <div class="home-search-wrap">
-                    <span class="home-search-icon">🔍</span>
-                    <input
-                        type="search"
-                        id="homeCarSearch"
-                        class="home-search-input"
-                        placeholder="Cari mobil, tipe, transmisi..."
-                        aria-label="Cari kendaraan"
-                    >
-                    <button type="button" id="homeSearchClear" class="home-search-clear" aria-label="Hapus pencarian">✕</button>
-                </div>
+        @if($tipeList->count() > 1)
+            <div class="filter-bar" id="filterBar">
+                <button type="button" class="filter-chip active" data-filter="all">Semua</button>
+                @foreach($tipeList as $tipe)
+                    <button type="button" class="filter-chip" data-filter="{{ $tipe }}">{{ $tipe }}</button>
+                @endforeach
             </div>
         @endif
 
@@ -1019,11 +939,7 @@
 
             @forelse($armadas as $a)
 
-                <article
-                    class="home-car-card"
-                    data-tipe="{{ $a->tipe ?: 'Kendaraan' }}"
-                    data-search="{{ strtolower(trim(($a->nama_kendaraan ?? '') . ' ' . ($a->tipe ?? '') . ' ' . ($a->transmisi ?? ''))) }}"
-                >
+                <article class="home-car-card" data-tipe="{{ $a->tipe ?: 'Kendaraan' }}">
 
                     <div class="car-image-wrapper">
 
@@ -1105,7 +1021,7 @@
 
                     <div style="font-size:40px;">🚘</div>
 
-                    <h3>Belum Ada Mobil Tersedia</h3>
+                    <h3>Belum Ada Kendaraan Tersedia</h3>
 
                     <p>
                         Silakan kunjungi kembali halaman ini
@@ -1135,7 +1051,7 @@
 
         <div class="section-heading">
             <div>
-                <h2>Kenali DriveEase</h2>
+                <h2>Kenali SK</h2>
                 <p>Rental kendaraan yang mengutamakan kemudahan dan kejelasan.</p>
             </div>
         </div>
@@ -1168,7 +1084,7 @@
                 <div class="about-panel active" id="tab-tentang" role="tabpanel">
                     <h3>Kendaraan yang tepat, tanpa ribet</h3>
                     <p>
-                        DriveEase adalah layanan rental kendaraan yang membantu kamu
+                        SewaKendaraan adalah layanan rental kendaraan yang membantu kamu
                         menemukan kendaraan sesuai kebutuhan perjalanan. Semua informasi
                         harga dan jenis kendaraan ditampilkan jelas di website, sehingga
                         kamu bisa membandingkan sebelum memesan.
@@ -1254,11 +1170,7 @@
          KALKULATOR HARGA SEWA
     =========================== --}}
 
-    @php
-        $estimatorArmadas = $allArmadas ?? $armadas;
-    @endphp
-
-    @if($estimatorArmadas->count())
+    @if($armadas->count())
     <section class="estimator-section reveal">
 
         <div class="section-heading">
@@ -1275,7 +1187,7 @@
                 <div class="field">
                     <label for="estCar">Kendaraan</label>
                     <select id="estCar">
-                        @foreach($estimatorArmadas as $a)
+                        @foreach($armadas as $a)
                             <option
                                 value="{{ (int) $a->harga_sewa }}"
                                 data-url="{{ session('role') === 'customer' ? route('booking.create', $a->id_armada) : route('armada.index') }}"
@@ -1301,7 +1213,7 @@
                 <small>Estimasi total</small>
                 <div class="estimator-total" id="estTotal">Rp0</div>
                 <p class="estimator-note">Perkiraan berdasarkan harga sewa per hari.</p>
-                <a href="{{ route('armada.index') }}" class="btn" id="estLink">
+                <a href="#" class="btn" id="estLink">
                     {{ session('role') === 'customer' ? 'Pesan Kendaraan Ini' : 'Lihat Kendaraan' }}
                 </a>
             </div>
@@ -1314,7 +1226,6 @@
 
     {{-- ==========================
          KONTAK & LOKASI
-         (ubah data di bawah ini sesuai toko kamu)
     =========================== --}}
 
     @php
@@ -1379,13 +1290,13 @@
         <div>
             <h2>Siap Memulai Perjalananmu?</h2>
             <p>
-                Temukan mobil yang sesuai dengan kebutuhanmu
+                Temukan kendaraan yang sesuai dengan kebutuhanmu
                 dan lakukan pemesanan sekarang.
             </p>
         </div>
 
         <a href="{{ route('armada.index') }}" class="btn">
-            Mulai Sewa Mobil →
+            Mulai Sewa Kendaraan →
         </a>
 
     </section>
@@ -1451,59 +1362,23 @@
         hero.addEventListener('mouseleave', function () { heroImg.style.transform = ''; });
     }
 
-    /* ---- Filter & pencarian kendaraan ---- */
+    /* ---- Filter kendaraan ---- */
     var bar = document.getElementById('filterBar');
-    var homeSearch = document.getElementById('homeCarSearch');
-    var homeClear = document.getElementById('homeSearchClear');
-    var homeEmpty = document.getElementById('homeSearchEmpty');
-    var homeCards = document.querySelectorAll('#carGrid .home-car-card');
-    var activeFilter = 'all';
-
-    function applyHomeFilter() {
-        var q = homeSearch ? homeSearch.value.trim().toLowerCase() : '';
-        if (homeClear) homeClear.classList.toggle('show', q.length > 0);
-
-        var shown = 0;
-        homeCards.forEach(function (card) {
-            var matchTipe = activeFilter === 'all' || card.getAttribute('data-tipe') === activeFilter;
-            var text = card.getAttribute('data-search') || '';
-            var matchQuery = q === '' || text.indexOf(q) !== -1;
-            var match = matchTipe && matchQuery;
-
-            card.classList.toggle('hide', !match);
-            card.classList.remove('show');
-            if (match) {
-                shown++;
-                void card.offsetWidth;
-                card.classList.add('show');
-            }
-        });
-
-        if (homeEmpty) {
-            homeEmpty.style.display = (homeCards.length > 0 && shown === 0) ? '' : 'none';
-        }
-    }
-
     if (bar) {
+        var cards = document.querySelectorAll('#carGrid .home-car-card');
         bar.addEventListener('click', function (e) {
             var chip = e.target.closest('.filter-chip');
             if (!chip) return;
             bar.querySelectorAll('.filter-chip').forEach(function (c) { c.classList.remove('active'); });
             chip.classList.add('active');
-            activeFilter = chip.getAttribute('data-filter');
-            applyHomeFilter();
-        });
-    }
-
-    if (homeSearch) {
-        homeSearch.addEventListener('input', applyHomeFilter);
-        if (homeClear) {
-            homeClear.addEventListener('click', function () {
-                homeSearch.value = '';
-                applyHomeFilter();
-                homeSearch.focus();
+            var f = chip.getAttribute('data-filter');
+            cards.forEach(function (card) {
+                var match = f === 'all' || card.getAttribute('data-tipe') === f;
+                card.classList.toggle('hide', !match);
+                card.classList.remove('show');
+                if (match) { void card.offsetWidth; card.classList.add('show'); }
             });
-        }
+        });
     }
 
     /* ---- Tab tentang toko ---- */
