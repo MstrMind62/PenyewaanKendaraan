@@ -3,192 +3,314 @@
 
 @section('title', 'Login Customer')
 
-@section('content')
+@push('styles')
 <style>
-    /* Container Login */
-    .login-page {
-        min-height: 75vh;
+    /* Override layout wrapper padding/width so ambient background fills viewport seamlessly */
+    html,
+    body {
+        min-height: 100vh;
+        background: transparent;
+        color: #202A35;
+    }
+
+    .site-content {
+        max-width: none;
+        min-height: 100vh;
+        padding: 0;
+    }
+
+    .customer-login-page {
+        position: relative;
+        isolation: isolate;
+        min-height: 100vh;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 45px 20px;
-        background: #fafafa;
+        padding: 36px 24px;
     }
 
-    .login-container {
+    /* Ambient gradient backdrop matching home.blade.php */
+    .customer-login-page::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(620px 420px at 8% 4%, rgba(242, 140, 40, 0.13), transparent 70%),
+            radial-gradient(560px 460px at 96% 38%, rgba(255, 143, 171, 0.20), transparent 70%),
+            radial-gradient(640px 460px at 20% 96%, rgba(255, 143, 171, 0.14), transparent 70%),
+            linear-gradient(180deg, #FFFAF8 0%, #F8F7FA 55%, #FFF1F5 100%);
+    }
+
+    .customer-login-shell {
         width: 100%;
-        max-width: 1000px;
-        min-height: 570px;
+        max-width: 1080px;
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        background: #ffffff;
-        border: 1px solid #eeeeee;
-        border-radius: 18px;
+        grid-template-columns: 1.08fr 0.92fr;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 22px;
         overflow: hidden;
-        box-shadow: 0 12px 35px rgba(0,0,0,.06);
+        box-shadow: 0 18px 42px rgba(32, 42, 53, 0.10);
+        animation: shell-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
 
-    /* Bagian Kiri */
+    /* ==============================
+       LEFT VISUAL PANEL (Hero style)
+    ============================== */
     .login-visual {
         position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: 46px 48px;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        padding: 55px;
-        background: linear-gradient(145deg, #fff5ec, #ffead9);
-        overflow: hidden;
+        justify-content: space-between;
+        gap: 32px;
+        background:
+            radial-gradient(420px 260px at 100% 0%, rgba(255, 143, 171, 0.18), transparent 70%),
+            linear-gradient(160deg, #FFF8F4 0%, #FFF0F4 100%);
+        border-right: 1px solid #E5E7EB;
+    }
+
+    /* Background sparxie_bg.jpg selaras dengan hero-section::before di home.blade.php */
+    .login-visual::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: url('/images/sparxie_bg.jpg') center / cover no-repeat;
+        opacity: 0.50;
+        pointer-events: none;
+    }
+
+    .login-visual::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(160deg, rgba(255, 250, 248, 0.72) 0%, rgba(255, 241, 245, 0.78) 100%);
+        pointer-events: none;
     }
 
     .login-brand {
-        position: absolute;
-        top: 35px;
-        left: 40px;
-        color: #292929;
-        font-size: 19px;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        align-self: flex-start;
+        color: #202A35;
+        font-size: 18px;
         font-weight: 800;
-        text-decoration: none;
-        letter-spacing: -.5px;
+        letter-spacing: -0.5px;
     }
 
-    .login-brand span {
-        color: #f07828;
+    .login-brand img {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        border-radius: 12px;
+        background: #FFFFFF;
+        padding: 4px;
+        border: 1px solid #E5E7EB;
+        box-shadow: 0 4px 12px rgba(32, 42, 53, 0.08);
+    }
+
+    .login-brand-text span {
+        color: #F28C28;
+    }
+
+    .login-brand-text small {
+        display: block;
+        color: #6B7280;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0;
+        margin-top: 2px;
     }
 
     .visual-content {
         position: relative;
-        z-index: 2;
+        z-index: 1;
     }
 
-    .visual-tag {
+    .hero-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 30px;
+        background: linear-gradient(135deg, #FFF0DF, #FFD3E0);
+        color: #D97706;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+    }
+
+    .hero-label .spark {
         display: inline-block;
-        margin-bottom: 18px;
-        padding: 7px 12px;
-        border-radius: 20px;
-        background: #ffffff;
-        color: #e87525;
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 1px;
-        text-transform: uppercase;
+        animation: spin-slow 6s linear infinite;
     }
 
     .visual-content h1 {
-        margin: 0 0 18px;
-        color: #292929;
-        font-size: 39px;
-        font-weight: 850;
-        line-height: 1.2;
-        letter-spacing: -1.3px;
+        margin: 20px 0 14px;
+        font-size: clamp(30px, 3.6vw, 42px);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -1.4px;
+        color: #202A35;
+    }
+
+    .visual-content h1 span {
+        background: linear-gradient(100deg, #F28C28 0%, #F7857F 50%, #EE6A93 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: #F28C28;
     }
 
     .visual-content p {
-        max-width: 350px;
-        margin: 0;
-        color: #777777;
+        max-width: 430px;
+        margin: 0 0 24px;
+        color: #6B7280;
         font-size: 14px;
-        line-height: 1.8;
+        line-height: 1.75;
     }
 
-    .visual-decoration {
-        position: absolute;
-        width: 230px;
-        height: 230px;
-        right: -65px;
-        bottom: -75px;
-        border: 35px solid rgba(240,120,40,.12);
-        border-radius: 50%;
+    /* Mini highlight cards matching .benefit-item in home.blade.php */
+    .visual-highlights {
+        display: grid;
+        gap: 10px;
     }
 
-    .visual-decoration::before {
-        content: "";
-        position: absolute;
-        width: 100px;
-        height: 100px;
-        left: -110px;
-        top: -150px;
-        border: 20px solid rgba(240,120,40,.10);
-        border-radius: 50%;
+    .visual-highlight-item {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 12px 15px;
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(8px);
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+        transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .visual-highlight-item:hover {
+        border-color: #F6C28E;
+        background: linear-gradient(135deg, #FFFFFF, #FFF5F8);
+        box-shadow: 0 8px 20px rgba(32, 42, 53, 0.06);
+        transform: translateY(-1px);
+    }
+
+    .highlight-icon {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #FFF0DF, #FFD6E2);
+        color: #F28C28;
+        font-size: 19px;
+    }
+
+    .visual-highlight-item strong {
+        display: block;
+        color: #202A35;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 2px;
+    }
+
+    .visual-highlight-item span {
+        display: block;
+        color: #6B7280;
+        font-size: 12px;
+        line-height: 1.4;
     }
 
     .visual-footer {
-        position: absolute;
-        bottom: 28px;
-        left: 40px;
-        color: #a18c7d;
-        font-size: 11px;
+        color: #6B7280;
+        font-size: 12px;
+        font-weight: 500;
     }
 
-    /* Bagian Kanan */
+    /* ==============================
+       RIGHT FORM PANEL
+    ============================== */
     .login-form-section {
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 45px;
-        background: #ffffff;
+        padding: 46px 44px;
+        background: #FFFFFF;
     }
 
     .login-form {
         width: 100%;
-        max-width: 350px;
+        max-width: 380px;
     }
 
     .form-icon {
-        width: 52px;
-        height: 52px;
-        display: grid;
-        place-items: center;
-        margin-bottom: 25px;
-        border-radius: 13px;
-        background: #fff0e6;
-        color: #f07828;
+        width: 54px;
+        height: 54px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #FFF0DF, #FFD6E2);
+        color: #F28C28;
         font-size: 24px;
-        font-weight: 850;
+        font-weight: 800;
+        margin-bottom: 22px;
+        border: 1px solid #FFE0C2;
     }
 
     .login-form h2 {
         margin: 0 0 8px;
-        color: #292929;
-        font-size: 27px;
+        color: #202A35;
+        font-size: 28px;
         font-weight: 800;
+        letter-spacing: -0.7px;
     }
 
     .form-subtitle {
-        margin: 0 0 28px;
-        color: #888888;
-        font-size: 13px;
-        line-height: 1.6;
+        margin: 0 0 26px;
+        color: #6B7280;
+        font-size: 14px;
+        line-height: 1.65;
     }
 
-    /* Alert */
     .login-alert {
         padding: 12px 14px;
-        border-radius: 9px;
-        margin-bottom: 19px;
-        font-size: 12px;
-        line-height: 1.6;
+        margin-bottom: 18px;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.5;
+        font-weight: 500;
     }
 
     .login-alert.error {
-        background: #fff0f0;
-        border: 1px solid #f4cccc;
-        color: #c03939;
+        background: #FFF1F5;
+        border: 1px solid #FECDD3;
+        color: #BE123C;
     }
 
     .login-alert.success {
-        background: #eaf8ef;
-        border: 1px solid #c9ecd5;
-        color: #218653;
+        background: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        color: #047857;
     }
 
-    /* Input */
-    .input-group {
-        margin-bottom: 19px;
+    .customer-login-page .field {
+        margin-bottom: 18px;
     }
 
-    .input-group label {
+    .customer-login-page .field label {
         display: block;
         margin-bottom: 8px;
-        color: #444444;
+        color: #202A35;
         font-size: 13px;
         font-weight: 700;
     }
@@ -197,174 +319,289 @@
         position: relative;
     }
 
-    .input-field {
+    .customer-login-page .field input {
         width: 100%;
-        height: 47px;
-        padding: 0 14px;
-        border: 1px solid #dddddd;
-        border-radius: 9px;
-        background: #ffffff;
-        color: #292929;
+        min-height: 46px;
+        padding: 11px 14px;
+        border: 1px solid #E5E7EB;
+        border-radius: 10px;
+        background: #FFFFFF;
+        color: #202A35;
         font-family: inherit;
-        font-size: 13px;
+        font-size: 14px;
         outline: none;
-        transition: .2s;
+        transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .input-field:focus {
-        border-color: #f07828;
-        box-shadow: 0 0 0 3px rgba(240,120,40,.12);
+    .customer-login-page .field input::placeholder {
+        color: #9CA3AF;
     }
 
-    .input-field::placeholder {
-        color: #aaaaaa;
+    .customer-login-page .field input:focus {
+        border-color: #F28C28;
+        box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.14);
     }
 
-    .password-field {
-        padding-right: 85px;
+    .customer-login-page .field input.password-field {
+        padding-right: 92px;
     }
 
     .toggle-pw {
         position: absolute;
         top: 50%;
-        right: 13px;
+        right: 12px;
         transform: translateY(-50%);
-        border: none;
-        background: none;
-        color: #e87525;
+        border: 0;
+        background: #FFF0DF;
+        color: #D97706;
+        padding: 5px 10px;
+        border-radius: 7px;
         font-size: 11px;
-        font-weight: 800;
+        font-weight: 700;
         cursor: pointer;
+        transition: background 0.2s, color 0.2s;
     }
 
     .toggle-pw:hover {
-        color: #c75b16;
+        background: #F28C28;
+        color: #FFFFFF;
     }
 
-    /* Tombol Login */
+    /* Gradient CTA Button matching home.blade.php */
     .btn-submit {
+        position: relative;
+        overflow: hidden;
         width: 100%;
-        height: 48px;
-        margin-top: 8px;
-        display: flex;
+        min-height: 48px;
+        margin-top: 6px;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        border: none;
-        border-radius: 9px;
-        background: #f07828;
-        color: #ffffff;
-        font-size: 13px;
-        font-weight: 800;
+        padding: 13px 22px;
+        border: 0;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #F7A04A 0%, #F5817A 55%, #EE6A93 100%);
+        background-size: 200% 200%;
+        background-position: 0% 50%;
+        color: #FFFFFF;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
         cursor: pointer;
-        transition: .2s;
+        box-shadow: 0 8px 20px rgba(238, 106, 147, 0.30);
+        transition: background-position 0.5s ease, transform 0.15s, box-shadow 0.2s;
     }
 
     .btn-submit:hover {
-        background: #dc6418;
-        transform: translateY(-1px);
+        background-position: 100% 50%;
+        box-shadow: 0 12px 26px rgba(238, 106, 147, 0.40);
+        transform: translateY(-2px);
+    }
+
+    .btn-submit:active {
+        transform: scale(0.97);
     }
 
     .login-links {
-        margin-top: 23px;
-        text-align: center;
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid #E5E7EB;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
     }
 
-    .login-links a {
-        display: block;
-        margin-top: 12px;
-        color: #888888;
+    .login-back {
+        color: #6B7280;
+        font-size: 13px;
+        font-weight: 600;
+        transition: color 0.2s;
+    }
+
+    .login-back:hover {
+        color: #F28C28;
+    }
+
+    .register-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #FFF0DF, #FFDCE6);
+        color: #D97706;
         font-size: 12px;
-        text-decoration: none;
-        transition: .2s;
+        font-weight: 700;
+        transition: background 0.2s, color 0.2s, transform 0.15s;
     }
 
-    .login-links a:hover {
-        color: #f07828;
+    .register-link:hover {
+        background: linear-gradient(135deg, #F7A04A, #F5817A 60%, #EE6A93);
+        color: #FFFFFF;
     }
 
-    .login-links a.register-link {
-        color: #f07828;
-        font-weight: 750;
+    .register-link:active {
+        transform: scale(0.96);
     }
 
-    /* Responsive */
-    @media(max-width: 750px) {
-        .login-page {
-            padding: 25px 15px;
+    /* Ripple & spark effects matching home.blade.php */
+    .ripple {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.55);
+        transform: scale(0);
+        pointer-events: none;
+        animation: ripple 0.6s ease-out forwards;
+    }
+
+    .click-spark {
+        position: fixed;
+        z-index: 9999;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #F28C28;
+        pointer-events: none;
+        animation: spark 0.6s ease-out forwards;
+    }
+
+    @keyframes shell-in {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: none; }
+    }
+
+    @keyframes spin-slow {
+        to { transform: rotate(360deg); }
+    }
+
+    @keyframes ripple {
+        to { transform: scale(4); opacity: 0; }
+    }
+
+    @keyframes spark {
+        to { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+    }
+
+    .toggle-pw:focus-visible,
+    .btn-submit:focus-visible,
+    .login-back:focus-visible,
+    .register-link:focus-visible {
+        outline: 2px solid #F28C28;
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation: none !important;
+            transition: none !important;
         }
+    }
 
-        .login-container {
+    @media (max-width: 900px) {
+        .customer-login-shell {
             grid-template-columns: 1fr;
-            min-height: auto;
+            max-width: 540px;
         }
 
         .login-visual {
-            min-height: 240px;
-            padding: 65px 30px 35px;
+            padding: 32px 28px;
+            border-right: 0;
+            border-bottom: 1px solid #E5E7EB;
+            gap: 22px;
         }
 
-        .login-brand {
-            top: 22px;
-            left: 30px;
-        }
-
-        .visual-content h1 {
-            font-size: 30px;
-        }
-
+        .visual-highlights,
         .visual-footer {
             display: none;
         }
 
         .login-form-section {
-            padding: 35px 25px;
+            padding: 34px 28px;
+        }
+    }
+
+    @media (max-width: 540px) {
+        .customer-login-page {
+            padding: 18px 14px;
+        }
+
+        .login-visual {
+            padding: 26px 22px;
+        }
+
+        .login-form-section {
+            padding: 28px 22px;
+        }
+
+        .login-form h2 {
+            font-size: 24px;
         }
     }
 </style>
+@endpush
 
-<div class="login-page">
-
-    <div class="login-container">
-
-        {{-- Bagian Visual --}}
-        <div class="login-visual">
-
+@section('content')
+<div class="customer-login-page">
+    <div class="customer-login-shell">
+        {{-- Bagian Visual selaras dengan hero home.blade.php --}}
+        <section class="login-visual">
             <a href="{{ route('home') }}" class="login-brand">
-                SewaKendaraan<span>.</span>
+                <img src="{{ asset('images/logo_sk.jpeg') }}" alt="Logo SK Rental Kendaraan">
+                <div class="login-brand-text">
+                    SK <span>.com</span>
+                    <small>SewaKendaraan Indonesia</small>
+                </div>
             </a>
 
             <div class="visual-content">
-                <span class="visual-tag">Customer Portal</span>
+                <span class="hero-label">
+                    <span class="spark">✦</span> CUSTOMER PORTAL
+                </span>
 
-                <h1>Sewa kendaraan.<br>Lebih mudah.</h1>
+                <h1>
+                    Sewa Kendaraan,<br>
+                    <span>Lebih Mudah.</span>
+                </h1>
 
                 <p>
-                    Temukan kendaraan yang sesuai kebutuhanmu,
-                    atur jadwal penyewaan, dan pantau pesanan
-                    dalam satu tempat.
+                    Temukan kendaraan yang sesuai kebutuhan perjalananmu,
+                    atur jadwal penyewaan, dan pantau pesanan dalam satu tempat.
                 </p>
-            </div>
 
-            <div class="visual-decoration"></div>
+                <div class="visual-highlights">
+                    <div class="visual-highlight-item">
+                        <div class="highlight-icon">🚘</div>
+                        <div>
+                            <strong>Pilihan Kendaraan Terbaik</strong>
+                            <span>Beragam unit terawat dengan harga sewa yang transparan.</span>
+                        </div>
+                    </div>
+
+                    <div class="visual-highlight-item">
+                        <div class="highlight-icon">🛡️</div>
+                        <div>
+                            <strong>Pemesanan Cepat & Aman</strong>
+                            <span>Pesan kendaraan langsung secara online dan pantau riwayat sewa.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="visual-footer">
-                © {{ date('Y') }} SewaKendaraan · Customer Area
+                © {{ date('Y') }} SK Rental Kendaraan · Customer Area
             </div>
-
-        </div>
+        </section>
 
         {{-- Bagian Form Login --}}
-        <div class="login-form-section">
-
+        <section class="login-form-section">
             <div class="login-form">
-
-                <div class="form-icon">S</div>
+                <div class="form-icon" aria-hidden="true">🚘</div>
 
                 <h2>Selamat Datang!</h2>
-
                 <p class="form-subtitle">
-                    Masuk menggunakan akun customer untuk melanjutkan.
+                    Masuk menggunakan akun customer untuk melanjutkan penyewaan.
                 </p>
 
                 {{-- Notifikasi Error --}}
@@ -386,41 +623,39 @@
                 <form method="POST" action="{{ route('login.store') }}">
                     @csrf
 
-                    <div class="input-group">
+                    <div class="field">
                         <label for="email">Email Customer</label>
-
                         <div class="input-wrap">
                             <input
                                 type="email"
                                 id="email"
                                 name="email"
-                                class="input-field"
                                 placeholder="nama@domain.com"
                                 value="{{ old('email') }}"
+                                autocomplete="username"
                                 required
                                 autofocus
                             >
                         </div>
                     </div>
 
-                    <div class="input-group">
+                    <div class="field">
                         <label for="password">Password</label>
-
                         <div class="input-wrap">
                             <input
                                 type="password"
                                 id="password"
                                 name="password"
-                                class="input-field password-field"
+                                class="password-field"
                                 placeholder="Masukkan password"
                                 autocomplete="current-password"
                                 required
                             >
-
                             <button
                                 type="button"
                                 class="toggle-pw"
                                 id="togglePassword"
+                                aria-label="Tampilkan atau sembunyikan password"
                             >
                                 Lihat
                             </button>
@@ -428,53 +663,69 @@
                     </div>
 
                     <button type="submit" class="btn-submit">
-                        Masuk ke Dashboard →
+                        Masuk ke Dashboard
+                        <span aria-hidden="true">→</span>
                     </button>
-
                 </form>
 
                 <div class="login-links">
-
-                    <a href="{{ route('home') }}">
+                    <a href="{{ route('home') }}" class="login-back">
                         ← Kembali ke website utama
                     </a>
 
                     <a href="{{ route('register') }}" class="register-link">
-                        Belum punya akun? Daftar sekarang
+                        Daftar Akun Baru →
                     </a>
-
                 </div>
-
             </div>
-
-        </div>
-
+        </section>
     </div>
-
 </div>
+@endsection
 
+@push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        const password = document.getElementById('password');
-        const toggle = document.getElementById('togglePassword');
-
+        // Toggle visibility password
+        var password = document.getElementById('password');
+        var toggle = document.getElementById('togglePassword');
         if (password && toggle) {
-
             toggle.addEventListener('click', function () {
-
-                const isHidden = password.type === 'password';
-
+                var isHidden = password.type === 'password';
                 password.type = isHidden ? 'text' : 'password';
-
-                toggle.textContent = isHidden
-                    ? 'Sembunyikan'
-                    : 'Lihat';
-
+                toggle.textContent = isHidden ? 'Sembunyikan' : 'Lihat';
             });
-
         }
 
-    });
+        // Efek ripple + percikan klik selaras dengan home.blade.php
+        document.addEventListener('click', function (e) {
+            var el = e.target.closest('.btn-submit');
+            if (!el || reduce) return;
+
+            var rect = el.getBoundingClientRect();
+            var size = Math.max(rect.width, rect.height);
+            var r = document.createElement('span');
+            r.className = 'ripple';
+            r.style.width = r.style.height = size + 'px';
+            r.style.left = (e.clientX - rect.left - size / 2) + 'px';
+            r.style.top = (e.clientY - rect.top - size / 2) + 'px';
+            el.appendChild(r);
+            setTimeout(function () { r.remove(); }, 650);
+
+            for (var i = 0; i < 6; i++) {
+                var s = document.createElement('span');
+                var angle = (Math.PI * 2 * i) / 6;
+                s.className = 'click-spark';
+                s.style.left = e.clientX + 'px';
+                s.style.top = e.clientY + 'px';
+                s.style.setProperty('--dx', Math.cos(angle) * 28 + 'px');
+                s.style.setProperty('--dy', Math.sin(angle) * 28 + 'px');
+                document.body.appendChild(s);
+                setTimeout((function (n) { return function () { n.remove(); }; })(s), 650);
+            }
+        });
+    })();
 </script>
-@endsection
+@endpush
