@@ -541,7 +541,7 @@
                 <div class="fleet-field">
                     <label>Tipe kendaraan</label>
                     <select name="tipe" required>
-                        @foreach (['Mobil', 'Motor', 'Bus', 'HiAce', 'Lainnya'] as $tipe)
+                        @foreach (['Motor', 'Mobil', 'HiAce'] as $tipe)
                             <option value="{{ $tipe }}"
                                 @selected(old('tipe') === $tipe)>
                                 {{ $tipe }}

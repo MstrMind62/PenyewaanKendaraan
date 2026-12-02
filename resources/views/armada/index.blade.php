@@ -315,6 +315,29 @@
         font-weight: 500;
     }
 
+    .armada-stock {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 9px;
+        padding: 5px 9px;
+        border-radius: 20px;
+        background: #F0FDF4;
+        color: #15803D;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .armada-stock.low {
+        background: #FFF7ED;
+        color: #C2410C;
+    }
+
+    .armada-stock.empty {
+        background: #FEF2F2;
+        color: #B91C1C;
+    }
+
     .armada-btn {
         display: inline-flex;
         align-items: center;
@@ -437,12 +460,15 @@
                     <input type="hidden" name="q" value="{{ request('q') }}">
                 @endif
                 <select name="kategori" onchange="this.form.submit()">
-                    <option value="">Semua Kategori</option>
+                    <option value="">Semua Kendaraan</option>
                     <option value="Motor" {{ request('kategori') == 'Motor' ? 'selected' : '' }}>
-                        Kendaraan Motor
+                        Motor
                     </option>
-                    <option value="Travel" {{ request('kategori') == 'Travel' ? 'selected' : '' }}>
-                        Kendaraan Travel / Mobil
+                    <option value="Mobil" {{ request('kategori') == 'Mobil' ? 'selected' : '' }}>
+                        Mobil
+                    </option>
+                    <option value="HiAce" {{ request('kategori') == 'HiAce' ? 'selected' : '' }}>
+                        HiAce
                     </option>
                 </select>
             </form>
@@ -516,6 +542,11 @@
                     <p class="armada-transmission">
                         ⚙ Transmisi: {{ $a->transmisi ?: 'Belum diisi' }}
                     </p>
+
+                    @php($stokKendaraan = (int) ($a->stok ?? 0))
+                    <span class="armada-stock {{ $stokKendaraan === 0 ? 'empty' : ($stokKendaraan <= 2 ? 'low' : '') }}">
+                        ● Stok: {{ $stokKendaraan }} unit
+                    </span>
 
                     <div class="armada-card-footer">
 

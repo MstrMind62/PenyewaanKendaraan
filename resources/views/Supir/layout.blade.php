@@ -1372,6 +1372,11 @@
                 <span class="nav-icon">▤</span>
                 Tugas perjalanan
             </a>
+
+            <a class="nav-link" href="{{ route('home') }}">
+                <span class="nav-icon">↗</span>
+                Beranda website
+            </a>
         </nav>
 
         <div class="sidebar-bottom">

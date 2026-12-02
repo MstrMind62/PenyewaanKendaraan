@@ -4,6 +4,17 @@
 @section('page-heading', 'Kelola Supir')
 
 @section('content')
+    @if(session('driver_credentials'))
+        <div class="panel" style="border-color:#F6C28E;background:#FFF9F1;margin-bottom:18px;">
+            <strong>Kredensial Supir Baru</strong>
+            <p style="margin:8px 0;color:#6B7280;font-size:13px;">Simpan informasi ini sekarang. Password tidak disimpan dalam bentuk yang dapat ditampilkan ulang.</p>
+            <div style="display:grid;gap:5px;font-size:13px;">
+                <span>Email: <strong>{{ session('driver_credentials.email') }}</strong></span>
+                <span>Password awal: <strong>{{ session('driver_credentials.password') }}</strong></span>
+            </div>
+        </div>
+    @endif
+
     <div class="page-heading">
         <div>
             <h1>Kelola Supir</h1>
@@ -89,6 +100,7 @@
                     <th>Email</th>
                     <th>Alamat</th>
                     <th>Status</th>
+                    <th>Reset Password</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
@@ -106,6 +118,18 @@
                         <td>{{ $s->alamat ?: '—' }}</td>
                         <td>
                             <span class="badge">{{ ucfirst($s->status) }}</span>
+                        </td>
+                        <td>
+                            <form
+                                method="POST"
+                                action="{{ route('admin.sopir.reset-password', $s) }}"
+                                onsubmit="return confirm('Reset password supir ini?')"
+                                style="display:inline-block;margin-right:6px;"
+                            >
+                                @csrf
+                                @method('PATCH')
+                                <button class="btn" type="submit">Reset</button>
+                            </form>
                         </td>
                         <td>
                             <form

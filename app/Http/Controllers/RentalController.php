@@ -25,7 +25,6 @@ class RentalController extends Controller
         $armadas = Armada::where('status_ketersediaan', 'tersedia')
             ->where('stok', '>', 0)
             ->orderBy('id_armada', 'desc')
-            ->take(6)
             ->get();
 
         $allArmadas = Armada::orderBy('nama_kendaraan')->get();
@@ -112,7 +111,28 @@ class RentalController extends Controller
 
         if ($r->filled('kategori')) {
             $kategori = $r->string('kategori')->toString();
-            $query->where('tipe', 'like', '%' . $kategori . '%');
+
+            $kategoriLower = strtolower($kategori);
+
+            if (in_array($kategoriLower, ['hiace', 'travel'], true)) {
+                $query->where(function ($categoryQuery) {
+                    $categoryQuery->whereRaw('LOWER(tipe) LIKE ?', ['%hiace%'])
+                        ->orWhereRaw('LOWER(tipe) LIKE ?', ['%travel%'])
+                        ->orWhereRaw('LOWER(nama_kendaraan) LIKE ?', ['%isuzu elf%'])
+                        ->orWhereRaw('LOWER(nama_kendaraan) LIKE ?', ['%alphard%']);
+                });
+            } elseif ($kategoriLower === 'motor') {
+                $query->whereRaw('LOWER(tipe) LIKE ?', ['%motor%']);
+            } elseif ($kategoriLower === 'mobil') {
+                $query->where(function ($categoryQuery) {
+                    $categoryQuery->whereRaw('LOWER(tipe) LIKE ?', ['%mobil%'])
+                        ->orWhereRaw('LOWER(tipe) LIKE ?', ['%city car%'])
+                        ->orWhereRaw('LOWER(tipe) LIKE ?', ['%mpv%'])
+                        ->orWhereRaw('LOWER(tipe) LIKE ?', ['%sedan%'])
+                        ->orWhereRaw('LOWER(tipe) LIKE ?', ['%suv%']);
+                })->whereRaw('LOWER(nama_kendaraan) NOT LIKE ?', ['%isuzu elf%'])
+                    ->whereRaw('LOWER(nama_kendaraan) NOT LIKE ?', ['%alphard%']);
+            }
         }
 
         if ($r->filled('q')) {
@@ -150,7 +170,13 @@ class RentalController extends Controller
                 'tp.id_pemesanan'
             )
             ->where('p.id_armada', $armada->id_armada)
-            ->where('p.status', '!=', 'Dibatalkan')
+            ->where(function ($query) {
+                $query->where('p.status', '!=', 'Dibatalkan')
+                    ->where(function ($active) {
+                        $active->where('p.status', '!=', 'Menunggu Pembayaran')
+                            ->orWhere('p.created_at', '>', now()->subMinutes(15));
+                    });
+            })
             ->whereBetween('tp.tanggal_sewa', [
                 now()->startOfMonth()->toDateString(),
                 $tanggalMaksimal,
@@ -228,6 +254,15 @@ class RentalController extends Controller
                     'tanggal_sewa' => 'Jumlah tanggal yang dipilih harus sama dengan durasi sewa.',
                 ])
                 ->withInput();
+        }
+
+        // Semua kendaraan diambil sendiri di lokasi rental.
+        $d['layanan'] = 'ambil';
+        $d['alamat_antar'] = null;
+
+        // Motor hanya dapat disewa tanpa layanan supir.
+        if (strtolower((string) $armada->tipe) === 'motor') {
+            $d['menggunakan_sopir'] = '0';
         }
 
         $p = DB::transaction(function () use ($d, $armada, $tanggalDipilih) {
@@ -504,9 +539,15 @@ class RentalController extends Controller
                 'Menunggu Pembayaran',
                 'Menunggu Konfirmasi',
             ])) {
+                $idSopir = $pesananTerkunci->id_sopir;
                 $pesananTerkunci->update([
                     'status' => 'Dibatalkan',
+                    'id_sopir' => null,
                 ]);
+
+                if ($idSopir) {
+                    Sopir::where('id_sopir', $idSopir)->update(['status' => 'tersedia']);
+                }
             }
         });
 
@@ -803,7 +844,13 @@ public function updateArmadaStatus(Request $r, Armada $armada)
                         'tp.id_pemesanan'
                     )
                     ->where('p.id_armada', $armada->id_armada)
-                    ->where('p.status', '!=', 'Dibatalkan')
+                    ->where(function ($query) {
+                        $query->where('p.status', '!=', 'Dibatalkan')
+                            ->where(function ($active) {
+                                $active->where('p.status', '!=', 'Menunggu Pembayaran')
+                                    ->orWhere('p.created_at', '>', now()->subMinutes(15));
+                            });
+                    })
                     ->whereIn('tp.tanggal_sewa', $tanggalPesanan)
                     ->selectRaw('tp.tanggal_sewa, COUNT(*) as jumlah')
                     ->groupBy('tp.tanggal_sewa')
@@ -946,11 +993,34 @@ public function updateArmadaStatus(Request $r, Armada $armada)
             'password' => 'required|string|min:8',
         ]);
 
-        $d['password'] = Hash::make($d['password']);
+        $passwordAwal = $d['password'];
+        $d['password'] = Hash::make($passwordAwal);
 
         Sopir::create($d);
 
-        return back()->with('success', 'Data sopir berhasil ditambahkan.');
+        return back()
+            ->with('success', 'Data sopir berhasil ditambahkan.')
+            ->with('driver_credentials', [
+                'email' => $d['email'],
+                'password' => $passwordAwal,
+            ]);
+    }
+
+    public function resetDriverPassword(Sopir $sopir)
+    {
+        abort_unless(session('role') === 'admin', 403);
+
+        $temporaryPassword = 'Supir-' . random_int(100000, 999999);
+        $sopir->update([
+            'password' => Hash::make($temporaryPassword),
+        ]);
+
+        return back()
+            ->with('success', 'Password supir berhasil direset.')
+            ->with('driver_credentials', [
+                'email' => $sopir->email,
+                'password' => $temporaryPassword,
+            ]);
     }
 
     public function deleteDriver(Sopir $sopir)
@@ -983,6 +1053,8 @@ public function updateArmadaStatus(Request $r, Armada $armada)
     {
         abort_unless(session('role') === 'customer', 403);
 
+        $this->expirePendingPayments();
+
         $orders = Pemesanan::with([
             'armada',
             'sopir',
@@ -1002,6 +1074,35 @@ public function updateArmadaStatus(Request $r, Armada $armada)
     |--------------------------------------------------------------------------
     */
 
+    public function customerOrderDetail(Pemesanan $p)
+    {
+        abort_unless(
+            session('role') === 'customer' &&
+            (int) $p->id_customer === (int) session('user_id'),
+            403
+        );
+
+        $this->expirePendingPayments();
+        $p->load(['armada', 'sopir', 'pembayaran', 'tanggalPemesanan']);
+
+        return view('pemesanan.detail', [
+            'order' => $p,
+            'pickupAddress' => 'Jl. Maguwo Raya No. 18, Depok, Sleman, Yogyakarta',
+            'pickupHours' => 'Setiap hari, pukul 08.00–20.00 WIB',
+            'pickupPhone' => '0812-3456-7890',
+        ]);
+    }
+
+    private function expirePendingPayments(): void
+    {
+        Pemesanan::where('status', 'Menunggu Pembayaran')
+            ->where('created_at', '<=', now()->subMinutes(15))
+            ->update([
+                'status' => 'Dibatalkan',
+                'id_sopir' => null,
+            ]);
+    }
+
     public function pay(Request $r, Pemesanan $p)
     {
         abort_unless(
@@ -1013,6 +1114,21 @@ public function updateArmadaStatus(Request $r, Armada $armada)
         $d = $r->validate([
             'metode_pembayaran' => 'required|in:Transfer Bank,E-Wallet,QRIS',
         ]);
+
+        if (
+            $p->status === 'Menunggu Pembayaran'
+            && $p->created_at
+            && $p->created_at->lte(now()->subMinutes(15))
+        ) {
+            $p->update([
+                'status' => 'Dibatalkan',
+                'id_sopir' => null,
+            ]);
+
+            return back()->withErrors([
+                'pembayaran' => 'Batas waktu pembayaran telah habis. Pesanan dibatalkan.',
+            ]);
+        }
 
         if ($p->status !== 'Menunggu Pembayaran') {
             return back()->withErrors([
@@ -1115,11 +1231,16 @@ public function updateArmadaStatus(Request $r, Armada $armada)
         } elseif ($transactionStatus === 'pending') {
             $pembayaran->update(['status_pembayaran' => 'Menunggu']);
         } elseif (in_array($transactionStatus, ['deny', 'expire', 'cancel'])) {
+            $idSopir = $pesanan->id_sopir;
             $pembayaran->update(['status_pembayaran' => 'Ditolak']);
             $pesanan->update([
                 'status' => 'Dibatalkan',
                 'id_sopir' => null,
             ]);
+
+            if ($idSopir) {
+                Sopir::where('id_sopir', $idSopir)->update(['status' => 'tersedia']);
+            }
         }
 
         return response()->json(['message' => 'OK']);

@@ -40,6 +40,7 @@ Route::put('/profil-saya', [RentalController::class, 'updateCustomerProfile'])->
 Route::put('/profil-saya/password', [RentalController::class, 'updateCustomerPassword'])->name('customer.password.update');
 
 Route::get('/pesanan-saya', [RentalController::class, 'customerOrders'])->name('customer.orders');
+Route::get('/pesanan/{p}', [RentalController::class, 'customerOrderDetail'])->name('customer.order.detail');
 Route::post('/pesanan/{p}/batal', [RentalController::class, 'cancelBooking'])->name('booking.cancel');
 Route::post('/pesanan/{p}/pembayaran', [RentalController::class, 'pay'])->name('booking.pay');
 
@@ -50,6 +51,7 @@ Route::delete('/admin/armada/{armada}', [RentalController::class, 'deleteArmada'
 Route::patch('/admin/pesanan/{p}', [RentalController::class, 'updateOrder'])->name('admin.orders.update');
 Route::get('/admin/sopir', [RentalController::class, 'drivers'])->name('admin.sopir');
 Route::post('/admin/sopir', [RentalController::class, 'saveDriver'])->name('admin.sopir.store');
+Route::patch('/admin/sopir/{sopir}/reset-password', [RentalController::class, 'resetDriverPassword'])->name('admin.sopir.reset-password');
 Route::delete('/admin/sopir/{sopir}', [RentalController::class, 'deleteDriver'])->name('admin.sopir.delete');
 Route::get('/admin/laporan', [RentalController::class, 'rentalReports'])->name('admin.laporan');
 

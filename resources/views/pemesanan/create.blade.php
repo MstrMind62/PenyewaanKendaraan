@@ -799,28 +799,16 @@
                 </div>
 
                 <div class="bk-field">
-                    <label for="layanan">Layanan</label>
-                    <select name="layanan" id="layanan">
-                        <option
-                            value="ambil"
-                            @selected(old('layanan', 'ambil') === 'ambil')
-                        >
-                            Ambil sendiri di lokasi
-                        </option>
-                        <option
-                            value="diantar"
-                            @selected(old('layanan') === 'diantar')
-                        >
-                            Diantar ke alamat
-                        </option>
-                    </select>
+                    <label>Layanan pengambilan</label>
+                    <div class="booking-alert-card" style="margin-top:0;">
+                        📍 Kendaraan diambil sendiri di lokasi rental.
+                        <strong>Jl. Maguwo Raya No. 18, Depok, Sleman, Yogyakarta.</strong>
+                    </div>
+                    <span class="field-hint">Jam operasional: setiap hari, pukul 08.00–20.00 WIB.</span>
                 </div>
+                <input type="hidden" name="layanan" value="ambil">
 
-                <div class="bk-field" id="alamat">
-                    <label>Alamat pengantaran</label>
-                    <textarea name="alamat_antar" rows="2">{{ old('alamat_antar') }}</textarea>
-                </div>
-
+                @if(strtolower((string) $armada->tipe) !== 'motor')
                 <div class="bk-field">
                     <label>Layanan supir</label>
                     <label class="driver-option-card" id="driver-no">
@@ -834,6 +822,9 @@
                     </label>
                     <span class="field-hint">Biaya supir dihitung untuk setiap tanggal sewa yang dipilih.</span>
                 </div>
+                @else
+                    <input type="hidden" name="menggunakan_sopir" value="0">
+                @endif
             </div>
 
 
@@ -923,9 +914,8 @@
     const driverFee = document.getElementById('driver-fee');
     const driverInputs = document.querySelectorAll('input[name="menggunakan_sopir"]');
     const biayaSupirPerHari = 150000;
-    function pakaiSupir() { return document.querySelector('input[name="menggunakan_sopir"]:checked')?.value === '1'; }
-    const layanan = document.getElementById('layanan');
-    const alamat = document.getElementById('alamat');
+    const motorTanpaSupir = @json(strtolower((string) $armada->tipe) === 'motor');
+    function pakaiSupir() { return !motorTanpaSupir && document.querySelector('input[name="menggunakan_sopir"]:checked')?.value === '1'; }
     const submit = document.getElementById('submit-booking');
 
     const selected = new Set(tanggalAwal);
@@ -1064,10 +1054,6 @@
         }
         message.textContent = '';
         render();
-    });
-
-    layanan.addEventListener('change', () => {
-        alamat.style.display = layanan.value === 'diantar' ? 'block' : 'none';
     });
 
     document.getElementById('booking').addEventListener('submit', event => {

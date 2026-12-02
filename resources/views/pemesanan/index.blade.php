@@ -492,6 +492,8 @@
 
     .order-card {
         display: flex;
+        color: inherit;
+        text-decoration: none;
         min-width: 0;
         flex-direction: column;
         border-radius: 14px;
@@ -672,7 +674,7 @@
 
         @forelse($orders as $o)
 
-            <article class="order-card od-reveal">
+            <a href="{{ route('customer.order.detail', $o) }}" class="order-card od-reveal" aria-label="Lihat detail pesanan #{{ $o->id_pemesanan }}">
 
                 {{-- Top --}}
                 <div class="order-top">
@@ -758,6 +760,11 @@
                 {{-- Payment Info --}}
                 <div class="order-payment">
                     <h3>Informasi Pembayaran</h3>
+                    @if($o->status === 'Menunggu Pembayaran' && $o->created_at)
+                        <p class="payment-info payment-deadline" data-payment-deadline="{{ $o->created_at->copy()->addMinutes(15)->toIso8601String() }}" style="display:block;margin-bottom:5px;color:#B45309;font-weight:700;">
+                            Waktu pembayaran tersisa: <strong class="payment-countdown">15:00</strong>
+                        </p>
+                    @endif
                     <p class="payment-info">
                         Status:
                         <strong>{{ $o->pembayaran->status_pembayaran ?? 'Belum dicatat' }}</strong>
@@ -812,7 +819,7 @@
                     </div>
                 @endif
 
-            </article>
+            </a>
 
         @empty
 
@@ -842,6 +849,24 @@
 (function () {
     document.documentElement.classList.add('js');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* Countdown pembayaran */
+    document.querySelectorAll('[data-payment-deadline]').forEach(function (item) {
+        var deadline = new Date(item.dataset.paymentDeadline).getTime();
+        var label = item.querySelector('.payment-countdown');
+        function updateCountdown() {
+            var remaining = Math.max(0, deadline - Date.now());
+            var minutes = Math.floor(remaining / 60000);
+            var seconds = Math.floor((remaining % 60000) / 1000);
+            label.textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+            if (remaining <= 0) {
+                item.style.color = '#B91C1C';
+                label.textContent = 'Waktu habis, muat ulang halaman';
+            }
+        }
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    });
 
     /* Ripple */
     document.addEventListener('click', function (e) {

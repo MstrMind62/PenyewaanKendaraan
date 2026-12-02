@@ -922,24 +922,40 @@
 
         {{-- Filter berdasarkan tipe kendaraan --}}
         @php
-            $tipeList = $armadas->pluck('tipe')->filter()->unique()->values();
+            $kategoriArmada = function ($armada) {
+                $tipe = strtolower((string) ($armada->tipe ?? ''));
+                $nama = strtolower((string) ($armada->nama_kendaraan ?? ''));
+
+                if (str_contains($tipe, 'motor')) {
+                    return 'Motor';
+                }
+
+                if (
+                    str_contains($tipe, 'hiace') ||
+                    str_contains($tipe, 'travel') ||
+                    str_contains($nama, 'isuzu elf') ||
+                    str_contains($nama, 'alphard')
+                ) {
+                    return 'HiAce';
+                }
+
+                return 'Mobil';
+            };
         @endphp
 
-        @if($tipeList->count() > 1)
-            <div class="filter-bar" id="filterBar">
-                <button type="button" class="filter-chip active" data-filter="all">Semua</button>
-                @foreach($tipeList as $tipe)
-                    <button type="button" class="filter-chip" data-filter="{{ $tipe }}">{{ $tipe }}</button>
-                @endforeach
-            </div>
-        @endif
+        <div class="filter-bar" id="filterBar">
+            <button type="button" class="filter-chip active" data-filter="all">Semua</button>
+            <button type="button" class="filter-chip" data-filter="Mobil">Mobil</button>
+            <button type="button" class="filter-chip" data-filter="Motor">Motor</button>
+            <button type="button" class="filter-chip" data-filter="HiAce">HiAce</button>
+        </div>
 
 
         <div class="home-car-grid" id="carGrid">
 
             @forelse($armadas as $a)
 
-                <article class="home-car-card" data-tipe="{{ $a->tipe ?: 'Kendaraan' }}">
+                <article class="home-car-card" data-tipe="{{ $kategoriArmada($a) }}">
 
                     <div class="car-image-wrapper">
 
@@ -1187,7 +1203,7 @@
                 <div class="field">
                     <label for="estCar">Kendaraan</label>
                     <select id="estCar">
-                        @foreach($armadas as $a)
+                        @foreach($allArmadas as $a)
                             <option
                                 value="{{ (int) $a->harga_sewa }}"
                                 data-url="{{ session('role') === 'customer' ? route('booking.create', $a->id_armada) : route('armada.index') }}"
@@ -1213,7 +1229,7 @@
                 <small>Estimasi total</small>
                 <div class="estimator-total" id="estTotal">Rp0</div>
                 <p class="estimator-note">Perkiraan berdasarkan harga sewa per hari.</p>
-                <a href="#" class="btn" id="estLink">
+                <a href="{{ route('armada.index') }}" class="btn" id="estLink">
                     {{ session('role') === 'customer' ? 'Pesan Kendaraan Ini' : 'Lihat Kendaraan' }}
                 </a>
             </div>
