@@ -73,7 +73,7 @@
     }
 
     .armada-search-input {
-        width: 260px;
+        width: 280px;
         padding: 10px 36px 10px 38px;
         border: 1px solid #E5E7EB;
         border-radius: 30px;
@@ -166,7 +166,7 @@
         gap: 22px;
     }
 
-    /* ---------- CAR CARD (Minimalis seperti Home) ---------- */
+    /* ---------- CAR CARD ---------- */
 
     .armada-card {
         display: flex;
@@ -246,12 +246,17 @@
         box-shadow: 0 2px 8px rgba(32,42,53,0.06);
     }
 
-    .armada-status-badge.available {
+    .armada-status-badge.status-tersedia {
         background: #ECFDF5;
         color: #166534;
     }
 
-    .armada-status-badge.unavailable {
+    .armada-status-badge.status-disewa {
+        background: #FFF0DF;
+        color: #B45309;
+    }
+
+    .armada-status-badge.status-perawatan {
         background: #FEF2F2;
         color: #991B1B;
     }
@@ -271,18 +276,53 @@
         padding: 10px 18px 18px;
     }
 
+    .armada-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 0 10px;
+    }
+
     .armada-name {
-        margin: 0 0 6px;
+        margin: 0;
         color: #202A35;
         font-size: 18px;
         font-weight: 700;
         letter-spacing: -0.2px;
+        line-height: 1.3;
     }
 
-    .armada-transmission {
+    .armada-plate {
+        flex-shrink: 0;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #F3F4F6;
+        border: 1px solid #E5E7EB;
+        color: #374151;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+    }
+
+    .armada-specs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
         margin: 0 0 16px;
-        color: #6B7280;
-        font-size: 12px;
+    }
+
+    .armada-spec-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        border-radius: 8px;
+        background: #F8F9FA;
+        border: 1px solid #EFEFEF;
+        color: #4B5563;
+        font-size: 11px;
+        font-weight: 600;
     }
 
     /* Footer: Harga & Tombol sejajar seperti Home */
@@ -313,29 +353,6 @@
         color: #9CA3AF;
         font-size: 11px;
         font-weight: 500;
-    }
-
-    .armada-stock {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        margin-top: 9px;
-        padding: 5px 9px;
-        border-radius: 20px;
-        background: #F0FDF4;
-        color: #15803D;
-        font-size: 11px;
-        font-weight: 700;
-    }
-
-    .armada-stock.low {
-        background: #FFF7ED;
-        color: #C2410C;
-    }
-
-    .armada-stock.empty {
-        background: #FEF2F2;
-        color: #B91C1C;
     }
 
     .armada-btn {
@@ -438,7 +455,7 @@
     <div class="armada-heading ar-reveal">
         <div>
             <h1>Pilihan Kendaraan Kami</h1>
-            <p>Temukan kendaraan yang sesuai untuk perjalanan Anda.</p>
+            <p>Temukan unit kendaraan beserta spesifikasi dan status ketersediaannya.</p>
         </div>
 
         <div class="armada-controls">
@@ -449,7 +466,7 @@
                     id="armadaSearch"
                     class="armada-search-input"
                     value="{{ request('q') }}"
-                    placeholder="Cari mobil, tipe, transmisi..."
+                    placeholder="Cari mobil, plat nomor, warna, transmisi..."
                     aria-label="Cari kendaraan"
                 >
                 <button type="button" id="armadaSearchClear" class="armada-search-clear" aria-label="Hapus pencarian">✕</button>
@@ -495,9 +512,25 @@
 
         @forelse($armadas as $a)
 
+            @php
+                $statusRaw = strtolower((string) ($a->status_ketersediaan ?? 'tersedia'));
+                $statusClass = match ($statusRaw) {
+                    'tersedia'  => 'status-tersedia',
+                    'disewa'    => 'status-disewa',
+                    'perawatan' => 'status-perawatan',
+                    default     => 'status-perawatan',
+                };
+                $statusLabel = match ($statusRaw) {
+                    'tersedia'  => 'Tersedia',
+                    'disewa'    => 'Dipinjam',
+                    'perawatan' => 'Perawatan',
+                    default     => 'Tidak Tersedia',
+                };
+            @endphp
+
             <article
                 class="armada-card ar-card-reveal"
-                data-search="{{ strtolower(trim(($a->nama_kendaraan ?? '') . ' ' . ($a->tipe ?? '') . ' ' . ($a->transmisi ?? ''))) }}"
+                data-search="{{ strtolower(trim(($a->nama_kendaraan ?? '') . ' ' . ($a->tipe ?? '') . ' ' . ($a->transmisi ?? '') . ' ' . ($a->warna ?? '') . ' ' . ($a->plat_nomor ?? ''))) }}"
             >
 
                 <div class="armada-image-wrapper">
@@ -506,15 +539,9 @@
                         {{ $a->tipe ?: 'Kendaraan' }}
                     </span>
 
-                    @if(strtolower($a->status_ketersediaan) === 'tersedia' && (int) ($a->stok ?? 0) > 0)
-                        <span class="armada-status-badge available">
-                            <span class="status-dot"></span> Tersedia
-                        </span>
-                    @else
-                        <span class="armada-status-badge unavailable">
-                            <span class="status-dot"></span> Tidak Tersedia
-                        </span>
-                    @endif
+                    <span class="armada-status-badge {{ $statusClass }}">
+                        <span class="status-dot"></span> {{ $statusLabel }}
+                    </span>
 
                     @if(!empty($a->gambar))
                         <img
@@ -537,16 +564,24 @@
 
                 <div class="armada-card-body">
 
-                    <h2 class="armada-name">{{ $a->nama_kendaraan }}</h2>
+                    <div class="armada-title-row">
+                        <h2 class="armada-name">{{ $a->nama_kendaraan }}</h2>
+                        @if(!empty($a->plat_nomor))
+                            <span class="armada-plate">{{ $a->plat_nomor }}</span>
+                        @endif
+                    </div>
 
-                    <p class="armada-transmission">
-                        ⚙ Transmisi: {{ $a->transmisi ?: 'Belum diisi' }}
-                    </p>
-
-                    @php($stokKendaraan = (int) ($a->stok ?? 0))
-                    <span class="armada-stock {{ $stokKendaraan === 0 ? 'empty' : ($stokKendaraan <= 2 ? 'low' : '') }}">
-                        ● Stok: {{ $stokKendaraan }} unit
-                    </span>
+                    <div class="armada-specs">
+                        <span class="armada-spec-pill">
+                            ⚙ {{ $a->transmisi ?: '-' }}
+                        </span>
+                        <span class="armada-spec-pill">
+                            🎨 {{ $a->warna ?: '-' }}
+                        </span>
+                        <span class="armada-spec-pill">
+                            👥 {{ $a->estimasi_kapasitas ? $a->estimasi_kapasitas . ' Orang' : '-' }}
+                        </span>
+                    </div>
 
                     <div class="armada-card-footer">
 
@@ -555,7 +590,7 @@
                             <small>Per hari</small>
                         </div>
 
-                        @if(strtolower($a->status_ketersediaan) === 'tersedia' && (int) ($a->stok ?? 0) > 0)
+                        @if($statusRaw !== 'perawatan')
 
                             @if(session('role') === 'customer')
                                 <a href="{{ route('booking.create', $a) }}" class="armada-btn armada-btn-primary">
@@ -573,7 +608,7 @@
 
                         @else
                             <span class="armada-btn armada-btn-disabled">
-                                Tidak Tersedia
+                                Sedang Perawatan
                             </span>
                         @endif
 

@@ -71,8 +71,61 @@
         pointer-events: none;
     }
 
+    .booking-hero-top {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .booking-plate-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 12px;
+        border-radius: 8px;
+        background: #F3F4F6;
+        border: 1px solid #D1D5DB;
+        color: #1F2937;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+    }
+
+    .booking-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .booking-status-badge::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .booking-status-badge.status-tersedia {
+        background: #ECFDF5;
+        color: #166534;
+    }
+
+    .booking-status-badge.status-disewa {
+        background: #FFF0DF;
+        color: #B45309;
+    }
+
+    .booking-status-badge.status-perawatan {
+        background: #FEF2F2;
+        color: #991B1B;
+    }
+
     .booking-hero h1 {
-        margin: 10px 0 8px;
+        margin: 12px 0 8px;
         font-size: clamp(24px, 3.5vw, 34px);
         line-height: 1.2;
         letter-spacing: -1.2px;
@@ -106,8 +159,8 @@
     .booking-meta {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 12px;
+        gap: 10px;
+        margin-top: 14px;
     }
 
     .booking-meta-item {
@@ -118,21 +171,25 @@
         border-radius: 30px;
         background: white;
         border: 1px solid #E5E7EB;
-        color: #6B7280;
+        color: #4B5563;
         font-size: 12px;
         font-weight: 600;
     }
 
+    .booking-meta-item strong {
+        color: #202A35;
+    }
+
     .booking-meta-item .meta-icon {
-        width: 28px;
-        height: 28px;
+        width: 26px;
+        height: 26px;
         display: flex;
         align-items: center;
         justify-content: center;
         border-radius: 8px;
         background: linear-gradient(135deg, #FFF0DF, #FFD6E2);
         color: #F28C28;
-        font-size: 14px;
+        font-size: 13px;
         flex-shrink: 0;
     }
 
@@ -354,7 +411,6 @@
         background: #16a34a;
     }
 
-    .legend-dot.limited { background: #e6a23c; }
     .legend-dot.full { background: #dc5555; }
     .legend-dot.chosen { background: linear-gradient(135deg, #F28C28, #EE6A93); }
 
@@ -411,17 +467,22 @@
 
     .calendar-days button .day-stock {
         font-size: 10px;
-        color: #9CA3AF;
+        color: #16a34a;
+        font-weight: 600;
     }
 
     .calendar-days button.available { border-color: #a9dcb8; }
-    .calendar-days button.limited { border-color: #f0c77e; }
 
     .calendar-days button.full,
     .calendar-days button:disabled {
-        opacity: .35;
+        opacity: .38;
         cursor: not-allowed;
         background: #F5F6F8;
+    }
+
+    .calendar-days button.full .day-stock,
+    .calendar-days button:disabled .day-stock {
+        color: #9CA3AF;
     }
 
     .calendar-days button.selected {
@@ -432,7 +493,7 @@
         box-shadow: 0 6px 18px rgba(238,106,147,0.25);
     }
 
-    .calendar-days button.selected .day-stock { color: rgba(255,255,255,0.8); }
+    .calendar-days button.selected .day-stock { color: rgba(255,255,255,0.9); }
 
     .calendar-days button:focus-visible {
         outline: 2px solid #F28C28;
@@ -651,9 +712,23 @@
     if (!is_array($tanggalDipilihAwal)) {
         $tanggalDipilihAwal = [];
     }
-    $armadaBisaDipesan =
-        $armada->status_ketersediaan === 'tersedia'
-        && (int) ($armada->stok ?? 1) > 0;
+
+    $statusRaw = strtolower((string) ($armada->status_ketersediaan ?? 'tersedia'));
+    $armadaBisaDipesan = $statusRaw !== 'perawatan';
+
+    $statusClass = match ($statusRaw) {
+        'tersedia'  => 'status-tersedia',
+        'disewa'    => 'status-disewa',
+        'perawatan' => 'status-perawatan',
+        default     => 'status-perawatan',
+    };
+
+    $statusLabel = match ($statusRaw) {
+        'tersedia'  => 'Tersedia',
+        'disewa'    => 'Dipinjam',
+        'perawatan' => 'Perawatan',
+        default     => 'Tidak Tersedia',
+    };
 @endphp
 
 <div class="booking-page">
@@ -669,6 +744,18 @@
 
     <section class="booking-hero bk-reveal">
 
+        <div class="booking-hero-top">
+            <span class="booking-status-badge {{ $statusClass }}">
+                {{ $statusLabel }}
+            </span>
+
+            @if(!empty($armada->plat_nomor))
+                <span class="booking-plate-badge">
+                    {{ $armada->plat_nomor }}
+                </span>
+            @endif
+        </div>
+
         <h1>
             Pesan <span>{{ $armada->nama_kendaraan }}</span>
         </h1>
@@ -680,19 +767,27 @@
 
         <div class="booking-meta">
             <span class="booking-meta-item">
-                <span class="meta-icon">📦</span>
-                Stok: <strong>{{ $armada->stok ?? 1 }} unit</strong>
+                <span class="meta-icon">🚘</span>
+                Tipe: <strong>{{ $armada->tipe ?: '-' }}</strong>
             </span>
             <span class="booking-meta-item">
-                <span class="meta-icon">ℹ️</span>
-                Setiap tanggal yang dipilih menggunakan satu unit stok
+                <span class="meta-icon">⚙️</span>
+                Transmisi: <strong>{{ $armada->transmisi ?: '-' }}</strong>
+            </span>
+            <span class="booking-meta-item">
+                <span class="meta-icon">🎨</span>
+                Warna: <strong>{{ $armada->warna ?: '-' }}</strong>
+            </span>
+            <span class="booking-meta-item">
+                <span class="meta-icon">👥</span>
+                Kapasitas: <strong>{{ $armada->estimasi_kapasitas ? $armada->estimasi_kapasitas . ' Orang' : '-' }}</strong>
             </span>
         </div>
 
         @if(!$armadaBisaDipesan)
             <div class="booking-alert-card">
                 <span class="alert-icon">⚠️</span>
-                Armada ini sedang tidak tersedia untuk dipesan.
+                Unit kendaraan ini sedang dalam perawatan dan tidak dapat dipesan.
             </div>
         @endif
 
@@ -725,7 +820,7 @@
                         required
                     >
                     <span class="field-hint">
-                        Masukkan jumlah hari, lalu pilih tanggal sebanyak jumlah tersebut.
+                        Masukkan jumlah hari, lalu pilih tanggal kosong pada kalender sebanyak jumlah tersebut.
                         Tanggal tidak harus berurutan.
                     </span>
                 </div>
@@ -734,7 +829,7 @@
                 <div class="bk-field">
                     <div class="calendar-heading">
                         <div>
-                            <label>Pilih tanggal sewa</label>
+                            <label>Pilih tanggal sewa unit</label>
                             <span class="field-hint" style="margin-top:0">
                                 Tanggal hanya dapat dipilih setelah hari ini
                                 sampai akhir bulan ini.
@@ -745,8 +840,7 @@
 
                     <div class="calendar-legend">
                         <span><i class="legend-dot available"></i> Tersedia</span>
-                        <span><i class="legend-dot limited"></i> Stok terbatas</span>
-                        <span><i class="legend-dot full"></i> Penuh</span>
+                        <span><i class="legend-dot full"></i> Sudah Dipesan</span>
                         <span><i class="legend-dot chosen"></i> Dipilih</span>
                     </div>
 
@@ -779,6 +873,10 @@
                     ></div>
 
                     <div id="selected-inputs"></div>
+
+                    @error('armada')
+                        <div class="booking-error">{{ $message }}</div>
+                    @enderror
 
                     @error('tanggal_sewa')
                         <div class="booking-error">{{ $message }}</div>
@@ -867,7 +965,7 @@
             </div>
             <p class="total-note">
                 Harga dihitung berdasarkan jumlah tanggal yang dipilih.
-                Pembayaran pada versi ini masih berupa simulasi.
+                Pembayaran dapat diselesaikan langsung melalui Midtrans setelah pemesanan dibuat.
             </p>
         </div>
 
@@ -897,7 +995,6 @@
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const harga = {{ (float) $armada->harga_sewa }};
-    const stokTotal = {{ (int) ($armada->stok ?? 1) }};
     const armadaAktif = @json($armadaBisaDipesan);
     const jumlahTerpakai = @json($jumlahTerpakai);
     const tanggalMinimal = @json($tanggalMinimal);
@@ -920,8 +1017,6 @@
 
     const selected = new Set(tanggalAwal);
 
-    const [year, month, day] = tanggalMinimal.split('-').map(Number);
-    const monthIndex = month - 1;
     const [maxYear, maxMonth] = tanggalMaksimal.split('-').map(Number);
 
     document.getElementById('calendar-month').textContent =
@@ -943,8 +1038,9 @@
         return `${maxYear}-${String(maxMonth).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
     }
 
-    function sisaStok(tanggal) {
-        return Math.max(0, stokTotal - Number(jumlahTerpakai[tanggal] || 0));
+    // 1 baris armada = 1 unit fisik, sehingga tanggal tersedia jika belum ada pesanan aktif (0)
+    function tanggalTersedia(tanggal) {
+        return Number(jumlahTerpakai[tanggal] || 0) < 1;
     }
 
     function render() {
@@ -961,19 +1057,19 @@
 
         for (let dayNumber = 1; dayNumber <= totalHari; dayNumber++) {
             const tanggal = tanggalString(dayNumber);
-            const sisa = sisaStok(tanggal);
-            const bolehPilih = armadaAktif && tanggal >= tanggalMinimal && tanggal <= tanggalMaksimal && sisa > 0;
+            const tersedia = tanggalTersedia(tanggal);
+            const bolehPilih = armadaAktif && tanggal >= tanggalMinimal && tanggal <= tanggalMaksimal && tersedia;
 
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = sisa === 0 ? 'full' : (sisa < stokTotal ? 'limited' : 'available');
+            button.className = !tersedia ? 'full' : 'available';
 
             if (selected.has(tanggal)) {
                 button.classList.add('selected');
             }
 
             button.disabled = !bolehPilih && !selected.has(tanggal);
-            button.setAttribute('aria-label', `${formatTanggal(tanggal)}, sisa ${sisa} unit`);
+            button.setAttribute('aria-label', `${formatTanggal(tanggal)}, ${tersedia ? 'tersedia' : 'sudah dipesan'}`);
 
             const number = document.createElement('span');
             number.className = 'day-number';
@@ -981,7 +1077,7 @@
 
             const stock = document.createElement('span');
             stock.className = 'day-stock';
-            stock.textContent = sisa === 0 ? 'Penuh' : `${sisa} unit`;
+            stock.textContent = !tersedia ? 'Dipesan' : 'Tersedia';
 
             button.append(number, stock);
 
@@ -1106,7 +1202,6 @@
     }
 
     // Init
-    alamat.style.display = layanan.value === 'diantar' ? 'block' : 'none';
     updateDriverCards();
     render();
 })();

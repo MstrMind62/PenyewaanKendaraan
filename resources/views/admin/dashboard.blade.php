@@ -1014,7 +1014,7 @@
 
                 <tbody>
                     @forelse($orders as $o)
-                        <tr data-driver="{{ $o->menggunakan_sopir ? 'with' : 'without' }}" data-search="{{ strtolower($o->id_pemesanan . ' ' . ($o->customer->nama ?? '') . ' ' . ($o->armada->nama_kendaraan ?? '')) }}">
+                        <tr data-driver="{{ $o->menggunakan_sopir ? 'with' : 'without' }}" data-search="{{ strtolower($o->id_pemesanan . ' ' . ($o->customer->nama ?? '') . ' ' . ($o->armada->nama_kendaraan ?? '') . ' ' . ($o->armada->plat_nomor ?? '') . ' ' . ($o->armada->warna ?? '')) }}">
                             <td>
                                 <span class="order-id">#{{ $o->id_pemesanan }}</span>
                             </td>
@@ -1030,7 +1030,9 @@
                                 <span class="person-name">
                                     {{ $o->armada->nama_kendaraan ?? 'Armada tidak ditemukan' }}
                                 </span>
-                                <span class="subtext">Kendaraan sewaan</span>
+                                <span class="subtext">
+                                    {{ $o->armada->plat_nomor ?? 'Tanpa plat' }} · {{ $o->armada->warna ?? '-' }}
+                                </span>
                             </td>
 
                             <td>
@@ -1047,8 +1049,8 @@
 
                             <td>
                                 <form method="POST"
-                                      action="{{ route('admin.orders.update', $o) }}"
-                                      class="field">
+                                    action="{{ route('admin.orders.update', $o) }}"
+                                    class="field">
                                     @csrf
                                     @method('PATCH')
 
@@ -1086,7 +1088,7 @@
                                         <option value="">-- Pembayaran --</option>
                                         @foreach(['Menunggu', 'Dibayar', 'Ditolak'] as $pembayaran)
                                             <option value="{{ $pembayaran }}"
-                                                @selected(($o->status_pembayaran ?? '') === $pembayaran)>
+                                                @selected(($o->pembayaran->status_pembayaran ?? '') === $pembayaran)>
                                                 {{ $pembayaran }}
                                             </option>
                                         @endforeach

@@ -16,14 +16,14 @@ use Illuminate\Validation\ValidationException;
 use Midtrans\Config;
 use Midtrans\Notification;
 use Midtrans\Snap;
+use Midtrans\Transaction;
 
 
 class RentalController extends Controller
 {
     public function home()
     {
-        $armadas = Armada::where('status_ketersediaan', 'tersedia')
-            ->where('stok', '>', 0)
+        $armadas = Armada::where('status_ketersediaan', '!=', 'perawatan')
             ->orderBy('id_armada', 'desc')
             ->get();
 
@@ -136,11 +136,13 @@ class RentalController extends Controller
         }
 
         if ($r->filled('q')) {
-            $search = $r->string('q')->toString();
+            $search = '%' . strtolower($r->string('q')->toString()) . '%';
             $query->where(function ($q) use ($search) {
-                $q->where('nama_kendaraan', 'like', '%' . $search . '%')
-                  ->orWhere('tipe', 'like', '%' . $search . '%')
-                  ->orWhere('transmisi', 'like', '%' . $search . '%');
+                $q->whereRaw('LOWER(nama_kendaraan) LIKE ?', [$search])
+                ->orWhereRaw('LOWER(tipe) LIKE ?', [$search])
+                ->orWhereRaw('LOWER(transmisi) LIKE ?', [$search])
+                ->orWhereRaw('LOWER(warna) LIKE ?', [$search])
+                ->orWhereRaw('LOWER(plat_nomor) LIKE ?', [$search]);
             });
         }
 
@@ -266,25 +268,21 @@ class RentalController extends Controller
         }
 
         $p = DB::transaction(function () use ($d, $armada, $tanggalDipilih) {
-            // Kunci data armada agar pemeriksaan stok tidak berbenturan
-            // dengan transaksi pemesanan lain.
-            $armadaTerkunci = Armada::where(
-                'id_armada',
-                $armada->id_armada
-            )
+            // Kunci data unit armada agar tidak terjadi double-booking di tanggal yang sama.
+            $armadaTerkunci = Armada::where('id_armada', $armada->id_armada)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (
-                $armadaTerkunci->status_ketersediaan !== 'tersedia' ||
-                (int) $armadaTerkunci->stok < 1
-            ) {
+            // Hanya unit berstatus 'perawatan' yang diblokir total;
+            // status 'tersedia' maupun 'disewa' hari ini tetap bisa dibooking untuk tanggal kosong berikutnya.
+            if ($armadaTerkunci->status_ketersediaan === 'perawatan') {
                 throw ValidationException::withMessages([
-                    'armada' => 'Armada sedang tidak tersedia untuk dipesan.',
+                    'armada' => 'Unit kendaraan ini sedang dalam perawatan dan tidak dapat disewa.',
                 ]);
             }
 
-            // Hitung jumlah kendaraan yang sudah dipesan pada setiap tanggal.
+            // Cek apakah unit fisik ini sudah terpesan pada salah satu tanggal yang dipilih
+            // (mengabaikan pesanan dibatalkan dan pesanan belum bayar > 15 menit).
             $terpakai = DB::table('Rental_kendaraan_tanggal_pemesanan as tp')
                 ->join(
                     'Rental_kendaraan_pemesanan as p',
@@ -293,7 +291,13 @@ class RentalController extends Controller
                     'tp.id_pemesanan'
                 )
                 ->where('p.id_armada', $armadaTerkunci->id_armada)
-                ->where('p.status', '!=', 'Dibatalkan')
+                ->where(function ($query) {
+                    $query->where('p.status', '!=', 'Dibatalkan')
+                        ->where(function ($active) {
+                            $active->where('p.status', '!=', 'Menunggu Pembayaran')
+                                ->orWhere('p.created_at', '>', now()->subMinutes(15));
+                        });
+                })
                 ->whereIn('tp.tanggal_sewa', $tanggalDipilih->all())
                 ->selectRaw('tp.tanggal_sewa, COUNT(*) as jumlah')
                 ->groupBy('tp.tanggal_sewa')
@@ -304,16 +308,20 @@ class RentalController extends Controller
                     ];
                 });
 
-            // Pastikan stok tersedia pada semua tanggal yang dipilih.
+            // Karena 1 baris = 1 unit fisik, maksimal pesanan per tanggal adalah 1.
             foreach ($tanggalDipilih as $tanggal) {
                 $jumlah = (int) $terpakai->get($tanggal, 0);
 
-                if ($jumlah >= (int) $armadaTerkunci->stok) {
+                if ($jumlah >= 1) {
+                    $identitasUnit = $armadaTerkunci->plat_nomor
+                        ? $armadaTerkunci->nama_kendaraan . ' (' . $armadaTerkunci->plat_nomor . ')'
+                        : $armadaTerkunci->nama_kendaraan;
+
                     throw ValidationException::withMessages([
                         'tanggal_sewa' =>
-                            'Stok kendaraan sudah habis pada tanggal ' .
+                            $identitasUnit . ' sudah dipesan pada tanggal ' .
                             \Carbon\Carbon::parse($tanggal)->format('d-m-Y') .
-                            '. Silakan pilih tanggal lain.',
+                            '. Silakan pilih tanggal atau unit lain.',
                     ]);
                 }
             }
@@ -353,11 +361,10 @@ class RentalController extends Controller
             ->route('customer.orders')
             ->with(
                 'success',
-                'Pemesanan tersimpan. Silakan tunggu verifikasi pembayaran. Nomor pesanan #' .
+                'Pemesanan tersimpan. Silakan lanjutkan pembayaran. Nomor pesanan #' .
                 $p->id_pemesanan
             );
     }
-
     /*
     |--------------------------------------------------------------------------
     | PROFIL CUSTOMER
@@ -666,60 +673,6 @@ class RentalController extends Controller
         return back()->with('success', 'Armada dihapus.');
     }
 
-    public function updateArmadaStock(Request $r, Armada $armada)
-    {
-        abort_unless(session('role') === 'admin', 403);
-
-        $data = $r->validate([
-            'stok' => ['required', 'integer', 'min:0', 'max:1000'],
-        ]);
-
-        DB::transaction(function () use ($armada, $data) {
-            $armadaTerkunci = Armada::where(
-                'id_armada',
-                $armada->id_armada
-            )
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $konflik = DB::table('Rental_kendaraan_tanggal_pemesanan as tp')
-                ->join(
-                    'Rental_kendaraan_pemesanan as p',
-                    'p.id_pemesanan',
-                    '=',
-                    'tp.id_pemesanan'
-                )
-                ->where('p.id_armada', $armadaTerkunci->id_armada)
-                ->where('p.status', '!=', 'Dibatalkan')
-                ->whereDate('tp.tanggal_sewa', '>=', now()->toDateString())
-                ->selectRaw('tp.tanggal_sewa, COUNT(*) as jumlah')
-                ->groupBy('tp.tanggal_sewa')
-                ->havingRaw('COUNT(*) > ?', [(int) $data['stok']])
-                ->orderBy('tp.tanggal_sewa')
-                ->first();
-
-            if ($konflik) {
-                throw ValidationException::withMessages([
-                    'stok' =>
-                        'Stok tidak dapat dikurangi menjadi ' . $data['stok'] .
-                        ' karena tanggal ' .
-                        \Carbon\Carbon::parse($konflik->tanggal_sewa)->format('d-m-Y') .
-                        ' sudah memiliki ' . $konflik->jumlah .
-                        ' pesanan aktif.',
-                ]);
-            }
-
-            $armadaTerkunci->update([
-                'stok' => (int) $data['stok'],
-            ]);
-        });
-
-        return back()->with(
-            'success',
-            'Stok armada berhasil diperbarui.'
-        );
-    }
-
 public function updateArmadaStatus(Request $r, Armada $armada)
 {
     abort_unless(session('role') === 'admin', 403);
@@ -861,12 +814,11 @@ public function updateArmadaStatus(Request $r, Armada $armada)
                     $barisTerpakai = $terpakai->get($tanggal);
                     $jumlahTerpakai = (int) ($barisTerpakai->jumlah ?? 0);
 
-                    if ($jumlahTerpakai >= (int) $armada->stok) {
+                    if ($jumlahTerpakai >= 1) {
                         throw ValidationException::withMessages([
                             'status' =>
-                                'Pesanan tidak dapat diaktifkan kembali karena stok kendaraan sudah penuh pada tanggal ' .
-                                \Carbon\Carbon::parse($tanggal)->format('d-m-Y') .
-                                '. Silakan periksa ketersediaan armada.',
+                                'Pesanan tidak dapat diaktifkan kembali karena unit sudah dipesan pada tanggal ' .
+                                \Carbon\Carbon::parse($tanggal)->format('d-m-Y') . '.',
                         ]);
                     }
                 }
@@ -1050,23 +1002,39 @@ public function updateArmadaStatus(Request $r, Armada $armada)
     */
 
     public function customerOrders()
-    {
-        abort_unless(session('role') === 'customer', 403);
+{
+    abort_unless(session('role') === 'customer', 403);
 
-        $this->expirePendingPayments();
+    $orders = Pemesanan::with([
+        'armada',
+        'sopir',
+        'pembayaran',
+        'tanggalPemesanan',
+    ])
+        ->where('id_customer', session('user_id'))
+        ->orderBy('id_pemesanan', 'desc')
+        ->get();
 
-        $orders = Pemesanan::with([
-            'armada',
-            'sopir',
-            'pembayaran',
-            'tanggalPemesanan',
-        ])
-            ->where('id_customer', session('user_id'))
-            ->orderBy('id_pemesanan', 'desc')
-            ->get();
-
-        return view('pemesanan.index', compact('orders'));
+    foreach ($orders as $order) {
+        if ($order->status === 'Menunggu Pembayaran') {
+            $this->syncMidtransStatus($order);
+        }
     }
+
+    $this->expirePendingPayments();
+
+    $orders = Pemesanan::with([
+        'armada',
+        'sopir',
+        'pembayaran',
+        'tanggalPemesanan',
+    ])
+        ->where('id_customer', session('user_id'))
+        ->orderBy('id_pemesanan', 'desc')
+        ->get();
+
+    return view('pemesanan.index', compact('orders'));
+}
 
     /*
     |--------------------------------------------------------------------------
@@ -1081,6 +1049,11 @@ public function updateArmadaStatus(Request $r, Armada $armada)
             (int) $p->id_customer === (int) session('user_id'),
             403
         );
+
+        $p->load('pembayaran');
+        if ($p->status === 'Menunggu Pembayaran') {
+            $this->syncMidtransStatus($p);
+        }
 
         $this->expirePendingPayments();
         $p->load(['armada', 'sopir', 'pembayaran', 'tanggalPemesanan']);
@@ -1166,6 +1139,7 @@ public function updateArmadaStatus(Request $r, Armada $armada)
 
         // Order ID unik setiap kali Snap dibuat agar tidak ditolak Midtrans sebagai duplicate order_id
         $orderId = 'SEWA-' . $p->id_pemesanan . '-' . time();
+        session(["midtrans_order_id_{$p->id_pemesanan}" => $orderId]);
 
         $pembayaran->update([
             'metode_pembayaran' => $d['metode_pembayaran'],
@@ -1190,6 +1164,72 @@ public function updateArmadaStatus(Request $r, Armada $armada)
 
         return view('pembayaran.snap', compact('p', 'pembayaran', 'snapToken', 'orderId'));
     }
+
+    public function syncPayment(Request $request, Pemesanan $p)
+{
+    abort_unless(
+        session('role') === 'customer' &&
+        (int) $p->id_customer === (int) session('user_id'),
+        403
+    );
+
+    $p->load('pembayaran');
+    $berhasil = $this->syncMidtransStatus($p, $request->query('order_id'));
+
+    if ($berhasil) {
+        return redirect()
+            ->route('customer.orders')
+            ->with('success', 'Pembayaran berhasil dikonfirmasi oleh Midtrans. Menunggu verifikasi admin.');
+    }
+
+    return redirect()->route('customer.orders');
+}
+
+private function syncMidtransStatus(Pemesanan $pesanan, ?string $orderId = null): bool
+{
+    $orderId = $orderId ?: session("midtrans_order_id_{$pesanan->id_pemesanan}");
+
+    if (!$orderId || !$pesanan->pembayaran) {
+        return false;
+    }
+
+    $serverKey = trim((string) (config('midtrans.server_key') ?: env('MIDTRANS_SERVER_KEY')));
+    if (empty($serverKey)) {
+        return false;
+    }
+
+    Config::$serverKey    = $serverKey;
+    Config::$isProduction = (bool) (config('midtrans.is_production') ?? false);
+    Config::$isSanitized  = (bool) (config('midtrans.is_sanitized') ?? true);
+    Config::$is3ds        = (bool) (config('midtrans.is_3ds') ?? true);
+
+    try {
+        $status = Transaction::status($orderId);
+        $transactionStatus = $status->transaction_status ?? null;
+        $fraudStatus       = $status->fraud_status ?? null;
+
+        if (
+            $transactionStatus === 'settlement' ||
+            ($transactionStatus === 'capture' && $fraudStatus === 'accept')
+        ) {
+            $pesanan->pembayaran->update([
+                'status_pembayaran' => 'Dibayar',
+                'tanggal_bayar'     => $pesanan->pembayaran->tanggal_bayar ?? now(),
+            ]);
+
+            if (in_array($pesanan->status, ['Menunggu Pembayaran', 'Dibatalkan'], true)) {
+                $pesanan->update(['status' => 'Menunggu Konfirmasi']);
+            }
+
+            session()->forget("midtrans_order_id_{$pesanan->id_pemesanan}");
+            return true;
+        }
+    } catch (\Throwable $e) {
+        // Abaikan jika transaksi belum dibuat/dibayar di Midtrans
+    }
+
+    return false;
+}
 
     public function midtransCallback(Request $request)
     {
@@ -1423,16 +1463,30 @@ public function updateArmadaStatus(Request $r, Armada $armada)
     {
         abort_unless(session('role') === 'admin', 403);
 
-        // Sesuaikan nama field berikut dengan input form admin & kolom di tabel Rental_kendaraan_armada
+        $r->merge([
+            'plat_nomor' => $r->filled('plat_nomor')
+                ? strtoupper(trim((string) $r->input('plat_nomor')))
+                : null,
+        ]);
+
         $d = $r->validate([
             'nama_kendaraan' => 'required|string|max:120',
-            'tipe' => 'required|string|max:100',
+            'tipe' => 'required|string|max:50',
             'harga_sewa' => 'required|numeric|min:0',
-            'transmisi' => 'nullable|string|max:40',
-            'plat_nomor' => 'nullable|string|max:20',
-            'stok' => 'required|integer|min:0|max:1000',
+            'transmisi' => 'required|string|max:40',
+            'warna' => 'required|string|max:30',
+            'estimasi_kapasitas' => 'required|integer|min:1|max:50',
+            'plat_nomor' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('Rental_kendaraan_armada', 'plat_nomor'),
+            ],
             'status_ketersediaan' => 'required|in:tersedia,disewa,perawatan',
             'gambar' => 'nullable|string|max:1000',
+        ], [
+            'plat_nomor.required' => 'Plat nomor wajib diisi karena 1 data mewakili 1 unit fisik.',
+            'plat_nomor.unique' => 'Plat nomor tersebut sudah terdaftar pada unit armada lain.',
         ]);
 
         if (!empty($d['gambar'])) {
@@ -1441,17 +1495,15 @@ public function updateArmadaStatus(Request $r, Armada $armada)
 
         Armada::create($d);
 
-        return back()->with('success', 'Data armada berhasil ditambahkan.');
+        return back()->with('success', 'Unit armada berhasil ditambahkan.');
     }
 
     private function formatGoogleDriveUrl(string $url): string
     {
-        // Format: https://drive.google.com/file/d/{FILE_ID}/view...
         if (preg_match('~drive\.google\.com/file/d/([a-zA-Z0-9_-]+)~', $url, $matches)) {
             return 'https://drive.google.com/thumbnail?id=' . $matches[1] . '&sz=w1000';
         }
 
-        // Format: https://drive.google.com/open?id={FILE_ID} atau uc?id={FILE_ID}
         if (preg_match('~[?&]id=([a-zA-Z0-9_-]+)~', $url, $matches)) {
             return 'https://drive.google.com/thumbnail?id=' . $matches[1] . '&sz=w1000';
         }

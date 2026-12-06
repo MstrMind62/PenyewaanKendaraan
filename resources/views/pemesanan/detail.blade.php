@@ -10,6 +10,7 @@
     .detail-hero { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; background:linear-gradient(135deg,#FFF8F3,#FFF0F4); }
     .detail-hero h1 { margin:0 0 7px; color:#202A35; font-size:25px; }
     .detail-muted { color:#6B7280; font-size:13px; }
+    .detail-plate { display:inline-block; margin-left:6px; padding:3px 8px; border-radius:6px; background:#F3F4F6; border:1px solid #D1D5DB; color:#1F2937; font-size:12px; font-weight:800; }
     .detail-status { padding:8px 13px; border-radius:22px; background:#FFF0DF; color:#B45309; font-size:12px; font-weight:800; }
     .detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
     .detail-item { padding:14px; border-radius:12px; background:#FFF9F7; border:1px solid #F5E9E4; }
@@ -32,18 +33,35 @@
     <section class="detail-hero">
         <div>
             <h1>Detail Pesanan #{{ $order->id_pemesanan }}</h1>
-            <div class="detail-muted">{{ $order->armada->nama_kendaraan ?? 'Kendaraan' }} · {{ $order->armada->tipe ?? '-' }}</div>
+            <div class="detail-muted">
+                {{ $order->armada->nama_kendaraan ?? 'Kendaraan' }} · {{ $order->armada->tipe ?? '-' }}
+                @if(!empty($order->armada->plat_nomor))
+                    <span class="detail-plate">{{ $order->armada->plat_nomor }}</span>
+                @endif
+            </div>
         </div>
         <span class="detail-status">{{ $order->status }}</span>
     </section>
 
     <section class="detail-card">
-        <h2>Informasi Pesanan</h2>
+        <h2>Informasi Unit & Pesanan</h2>
         <div class="detail-grid">
+            <div class="detail-item">
+                <small>Unit & Atribut</small>
+                <strong>
+                    {{ $order->armada->plat_nomor ?? '-' }} ·
+                    {{ $order->armada->warna ?? '-' }} ·
+                    {{ $order->armada->transmisi ?? '-' }}
+                    @if(!empty($order->armada->estimasi_kapasitas))
+                        ({{ $order->armada->estimasi_kapasitas }} Orang)
+                    @endif
+                </strong>
+            </div>
             <div class="detail-item"><small>Tanggal sewa</small><strong>{{ $order->tanggalPemesanan->pluck('tanggal_sewa')->map(fn($date) => \Carbon\Carbon::parse($date)->format('d-m-Y'))->implode(', ') ?: $order->tanggal_sewa->format('d-m-Y') }}</strong></div>
             <div class="detail-item"><small>Durasi</small><strong>{{ $order->durasi }} hari</strong></div>
             <div class="detail-item"><small>Layanan</small><strong>Ambil sendiri di lokasi rental</strong></div>
-            <div class="detail-item"><small>Pembayaran</small><strong>{{ $order->pembayaran->status_pembayaran ?? 'Belum dicatat' }}</strong></div>
+            <div class="detail-item"><small>Sopir</small><strong>{{ $order->sopir->nama ?? ($order->menggunakan_sopir ? 'Menunggu penugasan admin' : 'Tanpa sopir') }}</strong></div>
+            <div class="detail-item"><small>Pembayaran</small><strong>{{ $order->pembayaran->status_pembayaran ?? 'Belum dicatat' }} ({{ $order->pembayaran->metode_pembayaran ?? '-' }})</strong></div>
         </div>
     </section>
 

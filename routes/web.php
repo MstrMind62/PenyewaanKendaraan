@@ -27,11 +27,6 @@ Route::patch(
     [RentalController::class, 'updateArmadaStatus']
 )->name('admin.armada.status');
 
-Route::patch(
-    '/admin/armada/{armada}/stok',
-    [RentalController::class, 'updateArmadaStock']
-)->name('admin.armada.stock');
-
 Route::get('/armada', [RentalController::class, 'armadas'])->name('armada.index');
 Route::get('/armada/{armada}/pesan', [RentalController::class, 'createBookingForm'])->name('booking.create');
 Route::post('/armada/{armada}/pesan', [RentalController::class, 'storeBooking'])->name('booking.store');
@@ -43,6 +38,7 @@ Route::get('/pesanan-saya', [RentalController::class, 'customerOrders'])->name('
 Route::get('/pesanan/{p}', [RentalController::class, 'customerOrderDetail'])->name('customer.order.detail');
 Route::post('/pesanan/{p}/batal', [RentalController::class, 'cancelBooking'])->name('booking.cancel');
 Route::post('/pesanan/{p}/pembayaran', [RentalController::class, 'pay'])->name('booking.pay');
+Route::get('/pemesanan/{p}/sync-pembayaran', [RentalController::class, 'syncPayment'])->name('booking.sync');
 
 Route::get('/admin', [RentalController::class, 'dashboard'])->name('admin.dashboard');
 Route::get('/admin/armada', [RentalController::class, 'adminArmadas'])->name('admin.armada');

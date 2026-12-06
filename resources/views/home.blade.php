@@ -196,6 +196,8 @@
     .home-car-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 
     .home-car-card {
+        display: flex;
+        flex-direction: column;
         overflow: hidden;
         background: white;
         border: 1px solid #E5E7EB;
@@ -233,17 +235,106 @@
         color: #D97706;
         font-size: 11px;
         font-weight: 700;
+        box-shadow: 0 2px 8px rgba(32,42,53,0.06);
     }
 
-    .car-card-body { padding: 12px 17px 18px; }
-    .car-card-body h3 { margin: 0 0 7px; color: #202A35; font-size: 18px; }
-    .car-transmission { margin: 0 0 16px; color: #6B7280; font-size: 12px; }
+    .car-status-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        box-shadow: 0 2px 8px rgba(32,42,53,0.06);
+    }
+
+    .car-status-badge::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .car-status-badge.status-tersedia {
+        background: #ECFDF5;
+        color: #166534;
+    }
+
+    .car-status-badge.status-disewa {
+        background: #FFF0DF;
+        color: #B45309;
+    }
+
+    .car-status-badge.status-perawatan {
+        background: #FEF2F2;
+        color: #991B1B;
+    }
+
+    .car-card-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: 12px 17px 18px;
+    }
+
+    .car-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 0 10px;
+    }
+
+    .car-title-row h3 {
+        margin: 0;
+        color: #202A35;
+        font-size: 18px;
+        line-height: 1.3;
+    }
+
+    .car-plate {
+        flex-shrink: 0;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #F3F4F6;
+        border: 1px solid #E5E7EB;
+        color: #374151;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+    }
+
+    .car-specs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 16px;
+    }
+
+    .car-spec-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        border-radius: 8px;
+        background: #F8F9FA;
+        border: 1px solid #EFEFEF;
+        color: #4B5563;
+        font-size: 11px;
+        font-weight: 600;
+    }
 
     .car-card-footer {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
+        margin-top: auto;
         padding-top: 15px;
         border-top: 1px solid #E5E7EB;
     }
@@ -266,6 +357,13 @@
 
     .car-detail-btn:hover { background: #F28C28; color: white; }
     .car-detail-btn:active { transform: scale(.94); }
+
+    .car-detail-btn.disabled {
+        background: #F3F4F6;
+        color: #9CA3AF;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
 
     .empty-cars {
         grid-column: 1 / -1;
@@ -681,6 +779,7 @@
 
     .car-detail-btn { background: linear-gradient(135deg, #FFF0DF, #FFDCE6); }
     .car-detail-btn:hover { background: linear-gradient(135deg, #F7A04A, #F5817A 60%, #EE6A93); color: white; }
+    .car-detail-btn.disabled { background: #F3F4F6; color: #9CA3AF; }
 
     .filter-chip.active { background: linear-gradient(135deg, #F7A04A, #F5817A 60%, #EE6A93); }
 
@@ -911,7 +1010,7 @@
 
             <div>
                 <h2>Pilihan Kendaraan Kami</h2>
-                <p>Temukan kendaraan yang tepat untuk perjalananmu.</p>
+                <p>Temukan unit kendaraan yang tepat untuk perjalananmu.</p>
             </div>
 
             <a href="{{ route('armada.index') }}" class="section-link">
@@ -955,12 +1054,32 @@
 
             @forelse($armadas as $a)
 
+                @php
+                    $statusRaw = strtolower((string) ($a->status_ketersediaan ?? 'tersedia'));
+                    $statusClass = match ($statusRaw) {
+                        'tersedia'  => 'status-tersedia',
+                        'disewa'    => 'status-disewa',
+                        'perawatan' => 'status-perawatan',
+                        default     => 'status-perawatan',
+                    };
+                    $statusLabel = match ($statusRaw) {
+                        'tersedia'  => 'Tersedia',
+                        'disewa'    => 'Dipinjam',
+                        'perawatan' => 'Perawatan',
+                        default     => 'Tidak Tersedia',
+                    };
+                @endphp
+
                 <article class="home-car-card" data-tipe="{{ $kategoriArmada($a) }}">
 
                     <div class="car-image-wrapper">
 
                         <span class="car-type">
                             {{ $a->tipe ?: 'Kendaraan' }}
+                        </span>
+
+                        <span class="car-status-badge {{ $statusClass }}">
+                            {{ $statusLabel }}
                         </span>
 
                         @if(!empty($a->gambar))
@@ -992,12 +1111,24 @@
 
                     <div class="car-card-body">
 
-                        <h3>{{ $a->nama_kendaraan }}</h3>
+                        <div class="car-title-row">
+                            <h3>{{ $a->nama_kendaraan }}</h3>
+                            @if(!empty($a->plat_nomor))
+                                <span class="car-plate">{{ $a->plat_nomor }}</span>
+                            @endif
+                        </div>
 
-                        <p class="car-transmission">
-                            ⚙ Transmisi:
-                            {{ $a->transmisi ?: 'Belum diisi' }}
-                        </p>
+                        <div class="car-specs">
+                            <span class="car-spec-pill">
+                                ⚙ {{ $a->transmisi ?: '-' }}
+                            </span>
+                            <span class="car-spec-pill">
+                                🎨 {{ $a->warna ?: '-' }}
+                            </span>
+                            <span class="car-spec-pill">
+                                👥 {{ $a->estimasi_kapasitas ? $a->estimasi_kapasitas . ' Orang' : '-' }}
+                            </span>
+                        </div>
 
 
                         <div class="car-card-footer">
@@ -1011,7 +1142,13 @@
                             </div>
 
 
-                            @if(session('role') === 'customer')
+                            @if($statusRaw === 'perawatan')
+
+                                <span class="car-detail-btn disabled">
+                                    Sedang Perawatan
+                                </span>
+
+                            @elseif(session('role') === 'customer')
 
                                 <a href="{{ route('booking.create', $a->id_armada) }}" class="car-detail-btn">
                                     Pesan Sekarang
@@ -1075,7 +1212,7 @@
         <div class="about-stats">
             <div class="stat-box">
                 <span class="stat-number" data-count="{{ $armadas->count() }}">0</span>
-                <span class="stat-label">Kendaraan siap disewa</span>
+                <span class="stat-label">Unit siap disewa</span>
             </div>
             <div class="stat-box">
                 <span class="stat-number" data-count="3">0</span>
@@ -1110,8 +1247,8 @@
                 <div class="about-panel" id="tab-layanan" role="tabpanel">
                     <h3>Yang kamu dapatkan</h3>
                     <ul class="about-list">
-                        <li>Pilihan kendaraan dengan berbagai tipe dan transmisi.</li>
-                        <li>Harga sewa per hari yang tertera jelas.</li>
+                        <li>Pilihan kendaraan dengan berbagai tipe, warna, dan transmisi.</li>
+                        <li>Harga sewa per hari yang tertera jelas per unit.</li>
                         <li>Pemesanan langsung dari website tanpa antre.</li>
                     </ul>
                 </div>
@@ -1120,7 +1257,7 @@
                     <h3>Pesan dalam 3 langkah</h3>
                     <ul class="about-list">
                         <li>Buat akun atau masuk ke akunmu.</li>
-                        <li>Pilih kendaraan dan klik “Pesan Sekarang”.</li>
+                        <li>Pilih unit kendaraan dan klik “Pesan Sekarang”.</li>
                         <li>Isi data pemesanan, lalu kirim.</li>
                     </ul>
                 </div>
@@ -1208,7 +1345,7 @@
                                 value="{{ (int) $a->harga_sewa }}"
                                 data-url="{{ session('role') === 'customer' ? route('booking.create', $a->id_armada) : route('armada.index') }}"
                             >
-                                {{ $a->nama_kendaraan }} - Rp{{ number_format($a->harga_sewa, 0, ',', '.') }}/hari
+                                {{ $a->nama_kendaraan }}{{ $a->plat_nomor ? ' (' . $a->plat_nomor . ')' : '' }}{{ $a->warna ? ' - ' . $a->warna : '' }} - Rp{{ number_format($a->harga_sewa, 0, ',', '.') }}/hari
                             </option>
                         @endforeach
                     </select>

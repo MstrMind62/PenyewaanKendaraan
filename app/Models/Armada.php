@@ -13,14 +13,15 @@ class Armada extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'nama_kendaraan',
-        'tipe',
-        'harga_sewa',
-        'stok',
-        'transmisi',
-        'status_ketersediaan',
-        'plat_nomor',
-        'gambar',
+    'nama_kendaraan',
+    'tipe',
+    'harga_sewa',
+    'transmisi',
+    'warna',
+    'estimasi_kapasitas',
+    'plat_nomor',
+    'status_ketersediaan',
+    'gambar',
     ];
 
     public function getRouteKeyName()

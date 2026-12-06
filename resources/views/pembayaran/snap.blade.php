@@ -304,13 +304,13 @@
 
     function openSnap() {
         window.snap.pay('{{ $snapToken }}', {
-            onSuccess: function (result) {
-                window.location.href = "{{ route('customer.orders') }}";
+            onSuccess: function(result) {
+            window.location.href = "{{ route('booking.sync', $p) }}?order_id={{ $orderId }}";
             },
-            onPending: function (result) {
-                window.location.href = "{{ route('customer.orders') }}";
+            onPending: function(result) {
+                window.location.href = "{{ route('booking.sync', $p) }}?order_id={{ $orderId }}";
             },
-            onError: function (result) {
+            onError: function(result) {
                 alert('Pembayaran gagal diproses. Silakan coba lagi.');
             },
             onClose: function () {

@@ -53,6 +53,28 @@
         white-space: nowrap;
     }
 
+    .fleet-alert {
+        padding: 14px 18px;
+        border-radius: 14px;
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .fleet-alert.success {
+        background: linear-gradient(135deg, #ECFDF5, #F0FFF4);
+        color: #166534;
+        border: 1px solid #BBF7D0;
+    }
+
+    .fleet-alert.error {
+        background: linear-gradient(135deg, #FEF2F2, #FFEEF3);
+        color: #991B1B;
+        border: 1px solid #FECACA;
+    }
+
     .fleet-panel {
         background: #FFFFFF;
         border: 1px solid #E5E7EB;
@@ -98,16 +120,6 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 18px;
-    }
-
-    .fleet-form-grid .span-2 {
-        grid-column: span 2;
-    }
-
-    @media (max-width: 600px) {
-        .fleet-form-grid .span-2 {
-            grid-column: span 1;
-        }
     }
 
     .fleet-field {
@@ -308,7 +320,7 @@
         display: flex;
         flex-direction: column;
         gap: 5px;
-        min-width: 145px;
+        min-width: 150px;
     }
 
     .fleet-vehicle strong {
@@ -333,6 +345,34 @@
         white-space: nowrap;
     }
 
+    .fleet-plate {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 11px;
+        background: #F3F4F6;
+        border: 1px solid #D1D5DB;
+        border-radius: 8px;
+        color: #111827;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+    }
+
+    .fleet-specs {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: #4B5563;
+        min-width: 150px;
+    }
+
+    .fleet-specs span strong {
+        color: #202A35;
+        font-weight: 700;
+    }
+
     .fleet-price {
         background: linear-gradient(100deg, #F28C28, #EE6A93);
         -webkit-background-clip: text;
@@ -343,17 +383,11 @@
         white-space: nowrap;
     }
 
-    .fleet-stock {
-        color: #202A35;
-        font-weight: 700;
-        white-space: nowrap;
-    }
-
     .fleet-status-form {
         display: flex;
         flex-direction: column;
         gap: 7px;
-        min-width: 150px;
+        min-width: 155px;
     }
 
     .fleet-status-select {
@@ -371,32 +405,6 @@
     }
 
     .fleet-status-select:focus {
-        border-color: #F28C28;
-        box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.14);
-    }
-
-    .fleet-stock-form {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        min-width: 175px;
-    }
-
-    .fleet-stock-form input {
-        width: 68px;
-        height: 36px;
-        padding: 0 10px;
-        color: #202A35;
-        background: #FFFFFF;
-        border: 1px solid #E5E7EB;
-        border-radius: 9px;
-        outline: none;
-        font-family: inherit;
-        font-size: 13px;
-        font-weight: 600;
-    }
-
-    .fleet-stock-form input:focus {
         border-color: #F28C28;
         box-shadow: 0 0 0 3px rgba(242, 140, 40, 0.14);
     }
@@ -500,14 +508,27 @@
     <div class="fleet-heading">
         <div>
             <h1>Kelola Armada</h1>
-            <p>Kelola kendaraan dan pantau ketersediaan stok penyewaan.</p>
+            <p>Kelola setiap unit kendaraan fisik beserta atribut dan status operasionalnya.</p>
         </div>
 
         <div class="fleet-count">
             <span>▦</span>
-            {{ $armadas->count() }} Kendaraan
+            {{ $armadas->count() }} Unit Armada
         </div>
     </div>
+
+    {{-- ALERTS --}}
+    @if (session('success'))
+        <div class="fleet-alert success">
+            ✅ {{ session('success') }}
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="fleet-alert error">
+            ⚠️ {{ $errors->first() }}
+        </div>
+    @endif
 
     {{-- FORM TAMBAH ARMADA --}}
     <section class="fleet-panel">
@@ -516,8 +537,8 @@
             <div class="fleet-panel-icon">＋</div>
 
             <div>
-                <h2>Tambah Armada</h2>
-                <p>Masukkan informasi kendaraan baru ke dalam sistem.</p>
+                <h2>Tambah Unit Armada</h2>
+                <p>Setiap entri mewakili satu unit fisik kendaraan dengan plat nomor unik.</p>
             </div>
         </div>
 
@@ -527,7 +548,7 @@
             <div class="fleet-form-grid">
 
                 <div class="fleet-field">
-                    <label>Nama kendaraan</label>
+                    <label>Nama kendaraan *</label>
                     <input
                         type="text"
                         name="nama_kendaraan"
@@ -539,7 +560,7 @@
                 </div>
 
                 <div class="fleet-field">
-                    <label>Tipe kendaraan</label>
+                    <label>Tipe kendaraan *</label>
                     <select name="tipe" required>
                         @foreach (['Motor', 'Mobil', 'HiAce'] as $tipe)
                             <option value="{{ $tipe }}"
@@ -551,7 +572,62 @@
                 </div>
 
                 <div class="fleet-field">
-                    <label>Harga sewa per hari (Rp)</label>
+                    <label>Plat nomor *</label>
+                    <input
+                        type="text"
+                        name="plat_nomor"
+                        value="{{ old('plat_nomor') }}"
+                        placeholder="Contoh: AB 1234 XY"
+                        required
+                        maxlength="20"
+                        style="text-transform: uppercase;"
+                    >
+                </div>
+
+                <div class="fleet-field">
+                    <label>Transmisi *</label>
+                    <input
+                        type="text"
+                        name="transmisi"
+                        list="transmisi-options"
+                        value="{{ old('transmisi') }}"
+                        placeholder="Manual / Automatic"
+                        required
+                        maxlength="40"
+                    >
+                    <datalist id="transmisi-options">
+                        <option value="Manual">
+                        <option value="Automatic">
+                    </datalist>
+                </div>
+
+                <div class="fleet-field">
+                    <label>Warna unit *</label>
+                    <input
+                        type="text"
+                        name="warna"
+                        value="{{ old('warna') }}"
+                        placeholder="Contoh: Hitam Metalik"
+                        required
+                        maxlength="30"
+                    >
+                </div>
+
+                <div class="fleet-field">
+                    <label>Estimasi kapasitas (Orang) *</label>
+                    <input
+                        type="number"
+                        name="estimasi_kapasitas"
+                        min="1"
+                        max="50"
+                        value="{{ old('estimasi_kapasitas') }}"
+                        placeholder="Contoh: 7"
+                        required
+                    >
+                </div>
+
+                <div class="fleet-field">
+                    <label>Harga sewa per hari (Rp) *</label>
                     <input
                         type="number"
                         name="harga_sewa"
@@ -564,60 +640,31 @@
                 </div>
 
                 <div class="fleet-field">
-                    <label>Transmisi</label>
-                    <input
-                        type="text"
-                        name="transmisi"
-                        value="{{ old('transmisi') }}"
-                        placeholder="Manual / Automatic"
-                    >
-                </div>
-
-                <div class="fleet-field">
-                    <label>Jumlah stok kendaraan</label>
-                    <input
-                        type="number"
-                        name="stok"
-                        min="1"
-                        max="1000"
-                        value="{{ old('stok', 1) }}"
-                        required
-                    >
-                    <small class="fleet-help">
-                        Jumlah unit untuk model kendaraan yang sama.
-                    </small>
-                </div>
-
-                <div class="fleet-field">
-                    <label>Status ketersediaan</label>
+                    <label>Status ketersediaan *</label>
                     <select name="status_ketersediaan" required>
-                        <option value="tersedia">Tersedia</option>
-                        <option value="disewa">Disewa</option>
-                        <option value="perawatan">Perawatan</option>
+                        <option value="tersedia" @selected(old('status_ketersediaan', 'tersedia') === 'tersedia')>
+                            Tersedia
+                        </option>
+                        <option value="disewa" @selected(old('status_ketersediaan') === 'disewa')>
+                            Disewa
+                        </option>
+                        <option value="perawatan" @selected(old('status_ketersediaan') === 'perawatan')>
+                            Perawatan
+                        </option>
                     </select>
                 </div>
 
                 <div class="fleet-field">
-                    <label>Plat nomor</label>
-                    <input
-                        type="text"
-                        name="plat_nomor"
-                        value="{{ old('plat_nomor') }}"
-                        placeholder="Contoh: AB 1234 XY"
-                        maxlength="20"
-                    >
-                </div>
-
-                <div class="fleet-field span-2">
                     <label>Link Gambar (Google Drive)</label>
                     <input
                         type="text"
                         name="gambar"
                         value="{{ old('gambar') }}"
-                        placeholder="Contoh: https://lh3.googleusercontent.com/d/..."
+                        placeholder="https://drive.google.com/file/d/..."
+                        maxlength="1000"
                     >
                     <small class="fleet-help">
-                        Tempel tautan langsung gambar dari Google Drive yang sudah disetel publik.
+                        Tempel tautan gambar Google Drive yang sudah disetel publik.
                     </small>
                 </div>
 
@@ -625,7 +672,7 @@
 
             <div class="fleet-form-footer">
                 <button class="fleet-btn-add" type="submit">
-                    ＋ Tambahkan Armada
+                    ＋ Tambahkan Unit Armada
                 </button>
             </div>
         </form>
@@ -634,8 +681,8 @@
     {{-- HEADER DAFTAR --}}
     <div class="fleet-list-heading">
         <div>
-            <h2>Daftar Kendaraan</h2>
-            <p>Informasi seluruh armada yang tersimpan dalam sistem.</p>
+            <h2>Daftar Unit Kendaraan</h2>
+            <p>Rincian atribut fisik dan status operasional seluruh unit armada.</p>
         </div>
     </div>
 
@@ -643,8 +690,8 @@
     <section class="fleet-table-card">
 
         <div class="fleet-table-top">
-            <strong>Data Armada Kendaraan</strong>
-            <span>{{ $armadas->count() }} data tersimpan</span>
+            <strong>Data Unit Armada</strong>
+            <span>{{ $armadas->count() }} unit tersimpan</span>
         </div>
 
         <div class="fleet-table-scroll">
@@ -653,11 +700,11 @@
                 <thead>
                     <tr>
                         <th>Informasi Kendaraan</th>
+                        <th>Plat Nomor</th>
                         <th>Tipe</th>
+                        <th>Atribut Unit</th>
                         <th>Harga / Hari</th>
-                        <th>Stok</th>
                         <th>Status</th>
-                        <th>Kelola Stok</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -671,8 +718,15 @@
                             <td>
                                 <div class="fleet-vehicle">
                                     <strong>{{ $a->nama_kendaraan }}</strong>
-                                    <small>ID Kendaraan #{{ $a->id_armada }}</small>
+                                    <small>ID Unit #{{ $a->id_armada }}</small>
                                 </div>
+                            </td>
+
+                            {{-- PLAT NOMOR --}}
+                            <td>
+                                <span class="fleet-plate">
+                                    {{ $a->plat_nomor ?? 'Belum diisi' }}
+                                </span>
                             </td>
 
                             {{-- TIPE --}}
@@ -682,17 +736,19 @@
                                 </span>
                             </td>
 
+                            {{-- ATRIBUT UNIT --}}
+                            <td>
+                                <div class="fleet-specs">
+                                    <span>Transmisi: <strong>{{ $a->transmisi ?? '-' }}</strong></span>
+                                    <span>Warna: <strong>{{ $a->warna ?? '-' }}</strong></span>
+                                    <span>Kapasitas: <strong>{{ $a->estimasi_kapasitas ? $a->estimasi_kapasitas . ' Orang' : '-' }}</strong></span>
+                                </div>
+                            </td>
+
                             {{-- HARGA --}}
                             <td>
                                 <span class="fleet-price">
                                     Rp{{ number_format($a->harga_sewa, 0, ',', '.') }}
-                                </span>
-                            </td>
-
-                            {{-- STOK --}}
-                            <td>
-                                <span class="fleet-stock">
-                                    {{ $a->stok ?? 1 }} unit
                                 </span>
                             </td>
 
@@ -715,7 +771,7 @@
                                             Tersedia
                                         </option>
 
-                                        <option value="Kosong"
+                                        <option value="disewa"
                                             @selected($a->status_ketersediaan === 'disewa')>
                                             Disewa
                                         </option>
@@ -732,38 +788,12 @@
                                 </form>
                             </td>
 
-                            {{-- KELOLA STOK --}}
-                            <td>
-                                <form
-                                    method="POST"
-                                    action="{{ route('admin.armada.stock', $a) }}"
-                                    class="fleet-stock-form"
-                                >
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <input
-                                        type="number"
-                                        name="stok"
-                                        min="0"
-                                        max="1000"
-                                        value="{{ $a->stok ?? 1 }}"
-                                        required
-                                        aria-label="Jumlah stok {{ $a->nama_kendaraan }}"
-                                    >
-
-                                    <button class="fleet-btn-save" type="submit">
-                                        Simpan
-                                    </button>
-                                </form>
-                            </td>
-
                             {{-- HAPUS --}}
                             <td>
                                 <form
                                     method="POST"
                                     action="{{ route('admin.armada.delete', $a) }}"
-                                    onsubmit="return confirm('Apakah kamu yakin ingin menghapus {{ $a->nama_kendaraan }}?')"
+                                    onsubmit="return confirm('Apakah kamu yakin ingin menghapus unit {{ $a->nama_kendaraan }} ({{ $a->plat_nomor }})?')"
                                 >
                                     @csrf
                                     @method('DELETE')
@@ -782,8 +812,8 @@
                             <td colspan="7">
                                 <div class="fleet-empty">
                                     <div class="fleet-empty-icon">▦</div>
-                                    <strong>Belum Ada Kendaraan</strong>
-                                    <p>Tambahkan armada pertama untuk mulai mengelola kendaraan.</p>
+                                    <strong>Belum Ada Unit Kendaraan</strong>
+                                    <p>Tambahkan unit armada pertama untuk mulai mengelola kendaraan.</p>
                                 </div>
                             </td>
                         </tr>
