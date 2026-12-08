@@ -544,9 +544,16 @@
     }
 
     .admin-dashboard .driver-calendar {
-        background: #FFFFFF;
+        position: relative;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at 100% 0%, rgba(242,140,40,.10), transparent 32%),
+            linear-gradient(145deg, #FFFFFF 0%, #FFF9F7 100%);
         color: #202A35;
-        padding: 20px 24px 24px;
+        border: 1px solid #F1E4DE;
+        border-radius: 16px;
+        padding: 22px 24px 26px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 8px 20px rgba(32,42,53,.04);
     }
 
     .admin-dashboard .driver-calendar-head {
@@ -606,18 +613,20 @@
     }
 
     .admin-dashboard .driver-calendar-day {
-        min-height: 76px;
-        border: 1px solid #E5E7EB;
-        border-radius: 11px;
-        padding: 8px;
-        background: #FFFAF8;
+        min-height: 82px;
+        border: 1px solid #E9DFDA;
+        border-radius: 12px;
+        padding: 9px;
+        background: rgba(255,255,255,.78);
         overflow: hidden;
-        transition: border-color 0.18s ease, background 0.18s ease;
+        transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
     }
 
     .admin-dashboard .driver-calendar-day:not(.empty):hover {
+        transform: translateY(-2px);
         border-color: #F6C28E;
         background: #FFF5F8;
+        box-shadow: 0 8px 16px rgba(242,140,40,.10);
     }
 
     .admin-dashboard .driver-calendar-day.empty {
@@ -636,7 +645,7 @@
         display: block;
         background: linear-gradient(135deg, #FFF0DF, #FFDCE6);
         border: 1px solid #FFE0C2;
-        color: #D97706;
+        color: #B45309;
         border-radius: 6px;
         padding: 3px 6px;
         margin-top: 4px;
@@ -771,28 +780,6 @@
         color: #F28C28;
         font-weight: 800;
     }
-
-    /* Kalender jadwal sopir: warna diselaraskan dengan tema gelap dashboard */
-    .admin-dashboard .driver-calendar-card { margin: 24px 0; overflow: hidden; }
-    .admin-dashboard .driver-calendar {
-        background: linear-gradient(145deg, rgba(20,35,48,.96), rgba(13,23,34,.98));
-        color: var(--dash-text); border: 1px solid var(--dash-border);
-        border-radius: 14px; padding: 18px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
-    }
-    .admin-dashboard .driver-calendar-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
-    .admin-dashboard .driver-calendar-title { margin:0; color:var(--dash-text); font-size:22px; font-weight:600; }
-    .admin-dashboard .driver-calendar-nav { display:flex; gap:8px; }
-    .admin-dashboard .driver-calendar-nav button { width:34px; height:34px; border:1px solid var(--dash-border); border-radius:8px; background:rgba(255,255,255,.035); color:var(--dash-teal); font-size:23px; line-height:1; cursor:pointer; padding:0; transition:.18s ease; }
-    .admin-dashboard .driver-calendar-nav button:hover { background:rgba(66,214,197,.12); border-color:rgba(66,214,197,.38); }
-    .admin-dashboard .driver-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
-    .admin-dashboard .driver-calendar-weekday { text-align:center; color:var(--dash-muted); font-size:13px; font-weight:600; padding:4px 0 8px; }
-    .admin-dashboard .driver-calendar-day { min-height:72px; border:1px solid rgba(255,255,255,.10); border-radius:9px; padding:6px; background:rgba(255,255,255,.025); overflow:hidden; transition:border-color .18s ease, background .18s ease; }
-    .admin-dashboard .driver-calendar-day:not(.empty):hover { border-color:rgba(66,214,197,.35); background:rgba(66,214,197,.045); }
-    .admin-dashboard .driver-calendar-day.empty { border-color:transparent; background:transparent; }
-    .admin-dashboard .driver-calendar-date { color:#e8eef5; font-size:14px; font-weight:600; margin-bottom:6px; }
-    .admin-dashboard .driver-calendar-event { display:block; background:rgba(66,214,197,.12); border:1px solid rgba(66,214,197,.15); color:#72e5d6; border-radius:5px; padding:2px 5px; margin-top:4px; font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
-    .admin-dashboard .driver-calendar-empty { color:var(--dash-muted); font-size:12px; }
 
     /* =========================
        RESPONSIVE

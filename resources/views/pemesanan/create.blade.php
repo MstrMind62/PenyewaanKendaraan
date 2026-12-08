@@ -714,7 +714,7 @@
     }
 
     $statusRaw = strtolower((string) ($armada->status_ketersediaan ?? 'tersedia'));
-    $armadaBisaDipesan = $statusRaw !== 'perawatan';
+    $armadaBisaDipesan = $statusRaw === 'tersedia' && (int) ($armada->stok ?? 0) > 0;
 
     $statusClass = match ($statusRaw) {
         'tersedia'  => 'status-tersedia',

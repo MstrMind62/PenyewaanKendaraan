@@ -582,6 +582,9 @@
     @stack('scripts')
 
     @include('partials.page-loader')
+    @unless($isLoginPage)
+        @include('partials.ai-assistant')
+    @endunless
 
 </body>
 </html>

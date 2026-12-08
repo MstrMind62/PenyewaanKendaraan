@@ -11,6 +11,7 @@ Route::post('/daftar', [RentalController::class, 'register'])->name('register.st
 Route::get('/login', [RentalController::class, 'loginForm'])->name('login');
 Route::post('/login', [RentalController::class, 'login'])->name('login.store');
 Route::post('/logout', [RentalController::class, 'logout'])->name('logout');
+Route::post('/ai/chat', [RentalController::class, 'aiChat'])->name('ai.chat');
 
 // Login dan logout Admin
 Route::get('/admin/login', [RentalController::class, 'adminLoginForm'])
@@ -43,6 +44,8 @@ Route::get('/pemesanan/{p}/sync-pembayaran', [RentalController::class, 'syncPaym
 Route::get('/admin', [RentalController::class, 'dashboard'])->name('admin.dashboard');
 Route::get('/admin/armada', [RentalController::class, 'adminArmadas'])->name('admin.armada');
 Route::post('/admin/armada', [RentalController::class, 'saveArmada'])->name('admin.armada.store');
+Route::get('/admin/armada/{armada}/edit', [RentalController::class, 'editArmada'])->name('admin.armada.edit');
+Route::put('/admin/armada/{armada}', [RentalController::class, 'updateArmada'])->name('admin.armada.update');
 Route::delete('/admin/armada/{armada}', [RentalController::class, 'deleteArmada'])->name('admin.armada.delete');
 Route::patch('/admin/pesanan/{p}', [RentalController::class, 'updateOrder'])->name('admin.orders.update');
 Route::get('/admin/sopir', [RentalController::class, 'drivers'])->name('admin.sopir');

@@ -11,6 +11,8 @@ use App\Models\Sopir;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Midtrans\Config;
@@ -21,9 +23,274 @@ use Midtrans\Transaction;
 
 class RentalController extends Controller
 {
+    public function aiChat(Request $request)
+    {
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:1000'],
+            'history' => ['nullable', 'array', 'max:10'],
+            'history.*.role' => ['required_with:history', 'in:user,model'],
+            'history.*.text' => ['required_with:history', 'string', 'max:1000'],
+        ]);
+
+        $rawMessage = trim($data['message']);
+        $history = $data['history'] ?? [];
+
+        $armadas = Armada::where('status_ketersediaan', 'tersedia')
+            ->where('stok', '>', 0)
+            ->orderBy('harga_sewa')
+            ->get(['id_armada', 'nama_kendaraan', 'tipe', 'harga_sewa', 'stok', 'transmisi', 'warna', 'estimasi_kapasitas'])
+            ->map(fn ($a) => $a->toArray())
+            ->values()
+            ->all();
+
+        $reply = $this->askGemini($rawMessage, $armadas, $history)
+            ?? $this->fallbackAiReply($rawMessage, $armadas);
+
+        // Deteksi kendaraan yang disebut di jawaban untuk tombol aksi cepat
+        $isCustomer = session('role') === 'customer';
+        $actions = [];
+        $replyLower = strtolower($reply);
+        foreach ($armadas as $a) {
+            if (str_contains($replyLower, strtolower($a['nama_kendaraan']))) {
+                $actions[] = [
+                    'label' => ($isCustomer ? 'Pesan ' : 'Lihat ') . $a['nama_kendaraan'],
+                    'url' => $isCustomer
+                        ? route('booking.create', $a['id_armada'])
+                        : route('armada.index', ['q' => $a['nama_kendaraan']]),
+                ];
+                if (count($actions) >= 3) {
+                    break;
+                }
+            }
+        }
+
+        // Saran pertanyaan lanjutan yang relevan
+        $suggestions = $this->buildFollowUpSuggestions($rawMessage, $reply);
+
+        return response()->json([
+            'reply' => $reply,
+            'actions' => $actions,
+            'suggestions' => $suggestions,
+        ]);
+    }
+
+    private function buildFollowUpSuggestions(string $userMessage, string $reply): array
+    {
+        $m = strtolower($userMessage . ' ' . $reply);
+        $suggestions = [];
+
+        if (!str_contains($m, 'supir') && !str_contains($m, 'driver')) {
+            $suggestions[] = 'Bisa pakai supir?';
+        }
+        if (!str_contains($m, 'bayar') && !str_contains($m, 'qris')) {
+            $suggestions[] = 'Metode pembayarannya apa?';
+        }
+        if (!str_contains($m, 'lokasi') && !str_contains($m, 'maguwo')) {
+            $suggestions[] = 'Lokasi pengambilan di mana?';
+        }
+        if (count($suggestions) < 3) {
+            $suggestions[] = 'Kendaraan paling murah?';
+        }
+
+        return array_slice($suggestions, 0, 3);
+    }
+
+    private function askGemini(string $userMessage, array $armadas, array $history = []): ?string
+    {
+        $apiKey = trim((string) config('services.gemini.key'));
+        if ($apiKey === '') {
+            return null;
+        }
+
+        $model = trim((string) config('services.gemini.model', 'gemini-3.8-flash'));
+        if ($model === '') {
+            $model = 'gemini-3.8-flash';
+        }
+
+        $armadaLines = collect($armadas)->map(function ($a) {
+            $kapasitas = !empty($a['estimasi_kapasitas']) ? $a['estimasi_kapasitas'] . ' orang' : '-';
+            return sprintf(
+                '- %s | Tipe: %s | Harga: Rp%s/hari | Transmisi: %s | Kapasitas: %s | Warna: %s | Stok: %s unit',
+                $a['nama_kendaraan'],
+                $a['tipe'] ?? '-',
+                number_format((float) ($a['harga_sewa'] ?? 0), 0, ',', '.'),
+                $a['transmisi'] ?? '-',
+                $kapasitas,
+                $a['warna'] ?? '-',
+                $a['stok'] ?? 0
+            );
+        })->implode("\n");
+
+        $knowledgePath = base_path('docs/spesifikasi-kendaraan.md');
+        $knowledgeText = '';
+        if (is_file($knowledgePath) && is_readable($knowledgePath)) {
+            $rawKnowledge = trim((string) file_get_contents($knowledgePath));
+            if ($rawKnowledge !== '') {
+                $knowledgeText = "\n\nInformasi Tambahan & Spesifikasi dari Pemilik Rental:\n"
+                    . mb_substr($rawKnowledge, 0, 8000);
+            }
+        }
+
+        $systemInstruction = <<<PROMPT
+Kamu adalah Asisten Virtual yang ramah, komunikatif, dan interaktif untuk layanan rental kendaraan "DriveEase / SK Rental Mobil" di Yogyakarta.
+Jawablah pertanyaan pelanggan dalam bahasa Indonesia yang hangat, singkat, jelas, dan akurat hanya berdasarkan data di bawah ini. Jangan mengarang kendaraan atau harga yang tidak ada di daftar.
+
+Informasi Toko:
+- Alamat pengambilan: Jl. Maguwo Raya No. 18, Depok, Sleman, Yogyakarta.
+- Jam operasional: Setiap hari, pukul 08.00–20.00 WIB.
+- Metode pembayaran: Transfer Bank, E-Wallet, atau QRIS (via Midtrans).
+- Layanan antar: Bisa ambil sendiri di lokasi atau diantar ke alamat.
+- Layanan supir: Motor tidak menyediakan layanan supir. Mobil dan HiAce/Travel dapat dipesan dengan supir (+Rp150.000/hari) jika tersedia.
+- Aturan pengembalian: Kendaraan harus dikembalikan sesuai tanggal dan waktu sewa; keterlambatan dapat dikenakan biaya tambahan sesuai kebijakan rental.
+
+Daftar Kendaraan Tersedia Saat Ini (real-time dari database):
+{$armadaLines}{$knowledgeText}
+
+Panduan menjawab interaktif:
+- Jawab langsung inti pertanyaan dengan ramah (boleh pakai poin singkat dengan tanda "•").
+- Jika pelanggan meminta rekomendasi atau menanyakan spesifikasi, gabungkan data real-time dari database (harga, stok, transmisi, kapasitas) dengan detail spesifikasi/aturan dari informasi tambahan di atas, lalu tawarkan pertanyaan lanjutan singkat (misalnya menanyakan berapa orang yang ikut, butuh matic/manual, atau butuh supir).
+- Jika pertanyaan di luar layanan rental kendaraan, tolak dengan sopan dan arahkan kembali ke layanan rental.
+PROMPT;
+
+        $contents = [];
+        foreach (array_slice($history, -8) as $turn) {
+            $contents[] = [
+                'role' => $turn['role'],
+                'parts' => [['text' => $turn['text']]],
+            ];
+        }
+        $contents[] = [
+            'role' => 'user',
+            'parts' => [['text' => $userMessage]],
+        ];
+
+        $modelsToTry = array_values(array_unique(array_filter([
+            $model,
+            'gemini-2.5-flash',
+            'gemini-2.5-flash-lite',
+        ])));
+
+        foreach ($modelsToTry as $currentModel) {
+            try {
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$currentModel}:generateContent";
+                $response = Http::timeout(15)
+                    ->withHeaders(['Content-Type' => 'application/json'])
+                    ->post($url . '?key=' . urlencode($apiKey), [
+                        'systemInstruction' => [
+                            'parts' => [['text' => $systemInstruction]],
+                        ],
+                        'contents' => $contents,
+                        'generationConfig' => [
+                            'temperature' => 0.6,
+                            'maxOutputTokens' => 500,
+                        ],
+                    ]);
+
+                if ($response->successful()) {
+                    $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
+                    if (is_string($text) && trim($text) !== '') {
+                        return trim($text);
+                    }
+                } else {
+                    Log::warning('Gemini API gagal merespons', [
+                        'model' => $currentModel,
+                        'status' => $response->status(),
+                        'body' => $response->body(),
+                    ]);
+
+                    if (!in_array($response->status(), [404, 429, 500, 503], true)) {
+                        break;
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gemini API exception (' . $currentModel . '): ' . $e->getMessage());
+            }
+        }
+
+        return null;
+    }
+
+    private function fallbackAiReply(string $rawMessage, array $armadas): string
+    {
+        $message = strtolower($rawMessage);
+
+        if (str_contains($message, 'lokasi') || str_contains($message, 'alamat') || str_contains($message, 'ambil')) {
+            return 'Pengambilan kendaraan dilakukan di Jl. Maguwo Raya No. 18, Depok, Sleman, Yogyakarta. Jam operasional setiap hari pukul 08.00–20.00 WIB.';
+        }
+        if (str_contains($message, 'jam') || str_contains($message, 'buka')) {
+            return 'Rental buka setiap hari, pukul 08.00–20.00 WIB.';
+        }
+        if (str_contains($message, 'supir') || str_contains($message, 'driver')) {
+            return 'Motor tidak menyediakan layanan supir. Mobil dan HiAce dapat dipesan dengan supir (+Rp150.000/hari) jika tersedia.';
+        }
+        if (str_contains($message, 'bayar') || str_contains($message, 'pembayaran')) {
+            return 'Pembayaran tersedia melalui Transfer Bank, E-Wallet, atau QRIS. Pembayaran harus dikonfirmasi sebelum pesanan diproses.';
+        }
+        if (str_contains($message, 'telat') || str_contains($message, 'kembali')) {
+            return 'Kendaraan harus dikembalikan sesuai tanggal dan waktu sewa. Keterlambatan dapat dikenakan biaya tambahan sesuai kebijakan rental.';
+        }
+
+        if (str_contains($message, 'mahal') || str_contains($message, 'termahal') || str_contains($message, 'tertinggi')) {
+            $sorted = collect($armadas)->sortByDesc('harga_sewa')->take(3);
+            if ($sorted->isNotEmpty()) {
+                $list = $sorted->map(fn ($a) => $a['nama_kendaraan'] . ' (Rp' . number_format($a['harga_sewa'], 0, ',', '.') . '/hari, stok ' . $a['stok'] . ' unit)')->implode('; ');
+                return 'Kendaraan dengan harga tertinggi saat ini: ' . $list . '.';
+            }
+        }
+
+        if (str_contains($message, 'murah') || str_contains($message, 'termurah') || str_contains($message, 'terendah')) {
+            $sorted = collect($armadas)->sortBy('harga_sewa')->take(3);
+            if ($sorted->isNotEmpty()) {
+                $list = $sorted->map(fn ($a) => $a['nama_kendaraan'] . ' (Rp' . number_format($a['harga_sewa'], 0, ',', '.') . '/hari, stok ' . $a['stok'] . ' unit)')->implode('; ');
+                return 'Kendaraan dengan harga paling terjangkau saat ini: ' . $list . '.';
+            }
+        }
+
+        if (str_contains($message, 'keluarga') || str_contains($message, 'rekomendasi') || str_contains($message, 'kapasitas') || str_contains($message, 'muat')) {
+            $familyCars = collect($armadas)->filter(function ($a) {
+                $tipe = strtolower((string) ($a['tipe'] ?? ''));
+                $kapasitas = (int) ($a['estimasi_kapasitas'] ?? 0);
+                return !str_contains($tipe, 'motor') && ($kapasitas >= 5 || str_contains($tipe, 'mpv') || str_contains($tipe, 'suv') || str_contains($tipe, 'travel') || str_contains($tipe, 'mobil'));
+            })->take(3);
+
+            if ($familyCars->isNotEmpty()) {
+                $list = $familyCars->map(function ($a) {
+                    $kap = !empty($a['estimasi_kapasitas']) ? " (kapasitas {$a['estimasi_kapasitas']} orang)" : '';
+                    return "{$a['nama_kendaraan']}{$kap} - Rp" . number_format($a['harga_sewa'], 0, ',', '.') . '/hari';
+                })->implode('; ');
+                return 'Rekomendasi kendaraan yang tersedia untuk Anda: ' . $list . '.';
+            }
+        }
+
+        if (str_contains($message, 'harga') || str_contains($message, 'tarif') || str_contains($message, 'berapa') || str_contains($message, 'daftar') || str_contains($message, 'stok')) {
+            $items = collect($armadas)->map(function ($armada) {
+                return $armada['nama_kendaraan'] . ': Rp' . number_format($armada['harga_sewa'], 0, ',', '.') . '/hari, stok ' . $armada['stok'] . ' unit';
+            })->implode('; ');
+            return $items ? 'Harga dan stok kendaraan tersedia: ' . $items : 'Belum ada kendaraan tersedia saat ini.';
+        }
+
+        $keywords = array_filter(explode(' ', preg_replace('/[^a-z0-9\s]/', ' ', $message)));
+        $matches = collect($armadas)->filter(function ($armada) use ($keywords) {
+            $haystack = strtolower(($armada['nama_kendaraan'] ?? '') . ' ' . ($armada['tipe'] ?? '') . ' ' . ($armada['transmisi'] ?? ''));
+            foreach ($keywords as $word) {
+                if (strlen($word) >= 3 && str_contains($haystack, $word)) {
+                    return true;
+                }
+            }
+            return false;
+        })->take(4);
+
+        if ($matches->isNotEmpty()) {
+            return 'Kendaraan yang cocok: ' . $matches->map(fn ($a) => $a['nama_kendaraan'] . ': Rp' . number_format($a['harga_sewa'], 0, ',', '.') . '/hari, stok ' . $a['stok'] . ' unit')->implode('; ');
+        }
+
+        return 'Saya bisa membantu tentang rekomendasi kendaraan, harga, stok, lokasi, pembayaran, pengambilan, dan aturan rental.';
+    }
+
     public function home()
     {
-        $armadas = Armada::where('status_ketersediaan', '!=', 'perawatan')
+        $armadas = Armada::where('status_ketersediaan', 'tersedia')
+            ->where('stok', '>', 0)
             ->orderBy('id_armada', 'desc')
             ->get();
 
@@ -160,6 +427,13 @@ class RentalController extends Controller
     public function createBookingForm(Armada $armada)
     {
         abort_unless(session('role') === 'customer', 403);
+        if ($armada->status_ketersediaan !== 'tersedia' || (int) $armada->stok < 1) {
+            return redirect()
+                ->route('armada.index')
+                ->withErrors([
+                    'armada' => 'Kendaraan sedang tidak tersedia untuk disewa. Silakan pilih kendaraan atau tanggal lain.',
+                ]);
+        }
 
         $tanggalMinimal = now()->addDay()->toDateString();
         $tanggalMaksimal = now()->endOfMonth()->toDateString();
@@ -273,11 +547,15 @@ class RentalController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Hanya unit berstatus 'perawatan' yang diblokir total;
-            // status 'tersedia' maupun 'disewa' hari ini tetap bisa dibooking untuk tanggal kosong berikutnya.
-            if ($armadaTerkunci->status_ketersediaan === 'perawatan') {
+            if ($armadaTerkunci->status_ketersediaan !== 'tersedia') {
                 throw ValidationException::withMessages([
-                    'armada' => 'Unit kendaraan ini sedang dalam perawatan dan tidak dapat disewa.',
+                    'armada' => 'Unit kendaraan ini sedang tidak tersedia untuk disewa.',
+                ]);
+            }
+
+            if ((int) $armadaTerkunci->stok < 1) {
+                throw ValidationException::withMessages([
+                    'armada' => 'Stok unit kendaraan ini sudah habis.',
                 ]);
             }
 
@@ -657,6 +935,50 @@ class RentalController extends Controller
     }
 
     
+
+    public function editArmada(Armada $armada)
+    {
+        abort_unless(session('role') === 'admin', 403);
+
+        return view('admin.armada-edit', compact('armada'));
+    }
+
+    public function updateArmada(Request $r, Armada $armada)
+    {
+        abort_unless(session('role') === 'admin', 403);
+
+        $r->merge([
+            'plat_nomor' => $r->filled('plat_nomor')
+                ? strtoupper(trim((string) $r->input('plat_nomor')))
+                : null,
+        ]);
+
+        $data = $r->validate([
+            'nama_kendaraan' => 'required|string|max:120',
+            'tipe' => 'required|string|max:50',
+            'harga_sewa' => 'required|numeric|min:0',
+            'transmisi' => 'required|string|max:40',
+            'warna' => 'required|string|max:30',
+            'estimasi_kapasitas' => 'required|integer|min:1|max:50',
+            'tahun_kendaraan' => 'required|integer|min:1950|max:' . now()->year,
+            'catatan' => 'nullable|string|max:1000',
+            'plat_nomor' => [
+                'required', 'string', 'max:20',
+                Rule::unique('Rental_kendaraan_armada', 'plat_nomor')->ignore($armada->id_armada, 'id_armada'),
+            ],
+            'status_ketersediaan' => 'required|in:tersedia,disewa,perawatan',
+            'gambar' => 'nullable|string|max:1000',
+        ]);
+
+        if (!empty($data['gambar'])) {
+            $data['gambar'] = $this->formatGoogleDriveUrl($data['gambar']);
+        }
+
+        $data['stok'] = 1;
+        $armada->update($data);
+
+        return redirect()->route('admin.armada')->with('success', 'Data unit armada berhasil diperbarui.');
+    }
 
     public function deleteArmada(Armada $armada)
     {
@@ -1476,6 +1798,8 @@ private function syncMidtransStatus(Pemesanan $pesanan, ?string $orderId = null)
             'transmisi' => 'required|string|max:40',
             'warna' => 'required|string|max:30',
             'estimasi_kapasitas' => 'required|integer|min:1|max:50',
+            'tahun_kendaraan' => 'required|integer|min:1950|max:' . now()->year,
+            'catatan' => 'nullable|string|max:1000',
             'plat_nomor' => [
                 'required',
                 'string',

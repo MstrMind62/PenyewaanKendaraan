@@ -627,6 +627,24 @@
                 </div>
 
                 <div class="fleet-field">
+                    <label>Tahun kendaraan *</label>
+                    <input
+                        type="number"
+                        name="tahun_kendaraan"
+                        min="1950"
+                        max="{{ date('Y') }}"
+                        value="{{ old('tahun_kendaraan') }}"
+                        placeholder="Contoh: 2022"
+                        required
+                    >
+                </div>
+
+                <div class="fleet-field span-2">
+                    <label>Catatan kendaraan</label>
+                    <textarea name="catatan" rows="2" placeholder="Contoh: Servis rutin, kondisi interior, atau catatan lain">{{ old('catatan') }}</textarea>
+                </div>
+
+                <div class="fleet-field">
                     <label>Harga sewa per hari (Rp) *</label>
                     <input
                         type="number"
@@ -741,7 +759,11 @@
                                 <div class="fleet-specs">
                                     <span>Transmisi: <strong>{{ $a->transmisi ?? '-' }}</strong></span>
                                     <span>Warna: <strong>{{ $a->warna ?? '-' }}</strong></span>
+                                    <span>Tahun: <strong>{{ $a->tahun_kendaraan ?? '-' }}</strong></span>
                                     <span>Kapasitas: <strong>{{ $a->estimasi_kapasitas ? $a->estimasi_kapasitas . ' Orang' : '-' }}</strong></span>
+                                    @if($a->catatan)
+                                        <span>Catatan: <strong>{{ $a->catatan }}</strong></span>
+                                    @endif
                                 </div>
                             </td>
 
@@ -788,8 +810,9 @@
                                 </form>
                             </td>
 
-                            {{-- HAPUS --}}
+                            {{-- AKSI --}}
                             <td>
+                                <a href="{{ route('admin.armada.edit', $a) }}" class="fleet-btn-save" style="display:inline-flex;text-decoration:none;margin-right:6px;">Edit</a>
                                 <form
                                     method="POST"
                                     action="{{ route('admin.armada.delete', $a) }}"

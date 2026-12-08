@@ -19,9 +19,19 @@
     .detail-card h2 { margin:0 0 12px; color:#202A35; font-size:18px; }
     .pickup-box { background:linear-gradient(135deg,#F0FDF4,#ECFDF5); border-color:#BBF7D0; }
     .pickup-row { display:flex; gap:12px; margin:10px 0; color:#166534; font-size:13px; }
+    .return-warning { background:linear-gradient(135deg,#FFF7ED,#FFF1F2); border-color:#FED7AA; }
+    .return-warning p { margin:0; color:#92400E; font-size:13px; line-height:1.65; }
     .next-steps { display:grid; gap:10px; margin:0; padding-left:20px; color:#4B5563; font-size:13px; line-height:1.6; }
     .detail-total { display:flex; justify-content:space-between; gap:12px; font-weight:700; color:#6B7280; }
     .detail-total strong { color:#202A35; font-size:20px; }
+    .receipt-actions { display:flex; gap:10px; margin-bottom:16px; }
+    .receipt-btn { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:0 16px; border:0; border-radius:10px; background:linear-gradient(135deg,#F7A04A,#F5817A 55%,#EE6A93); color:#fff; font:700 13px inherit; cursor:pointer; }
+    @media print {
+        .site-header, .site-footer, .detail-back, .receipt-actions, .de-top-progress { display:none !important; }
+        body { background:#fff !important; }
+        .site-content { max-width:none !important; padding:0 !important; }
+        .detail-hero, .detail-card { box-shadow:none; break-inside:avoid; }
+    }
     @media(max-width:650px) { .detail-grid { grid-template-columns:1fr; } .detail-hero,.detail-card { padding:18px; } }
 </style>
 @endpush
@@ -29,6 +39,9 @@
 @section('content')
 <div class="order-detail-page">
     <a href="{{ route('customer.orders') }}" class="detail-back">← Kembali ke Pesanan Saya</a>
+    <div class="receipt-actions">
+        <button type="button" class="receipt-btn" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
 
     <section class="detail-hero">
         <div>
@@ -70,6 +83,11 @@
         <div class="pickup-row">📍 <strong>{{ $pickupAddress }}</strong></div>
         <div class="pickup-row">🕘 <strong>{{ $pickupHours }}</strong></div>
         <div class="pickup-row">☎ <strong>{{ $pickupPhone }}</strong></div>
+    </section>
+
+    <section class="detail-card return-warning">
+        <h2>Informasi Keterlambatan Pengembalian</h2>
+        <p>Silakan kembalikan kendaraan sesuai tanggal dan waktu yang telah disepakati. Keterlambatan pengembalian dapat mengganggu jadwal penyewaan berikutnya dan dapat dikenakan biaya tambahan sesuai kebijakan rental. Jika mengalami kendala, segera hubungi rental melalui {{ $pickupPhone }} sebelum waktu pengembalian.</p>
     </section>
 
     <section class="detail-card">

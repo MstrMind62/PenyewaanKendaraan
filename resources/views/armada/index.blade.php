@@ -10,6 +10,40 @@
 
     .armada-page { width: 100%; }
 
+    .availability-popup {
+        position: fixed;
+        top: 24px;
+        left: 50%;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        max-width: calc(100vw - 32px);
+        padding: 15px 20px;
+        border: 1px solid #FECACA;
+        border-radius: 14px;
+        background: #FFF7F7;
+        color: #991B1B;
+        box-shadow: 0 12px 30px rgba(153,27,27,.18);
+        font-size: 14px;
+        font-weight: 700;
+        transform: translateX(-50%);
+        animation: availability-popup-in .25s ease-out;
+    }
+
+    .availability-popup button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font-size: 18px;
+        cursor: pointer;
+    }
+
+    @keyframes availability-popup-in {
+        from { opacity: 0; transform: translate(-50%, -12px); }
+        to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
     /* Latar halaman: cahaya oranye & pink lembut */
     .armada-page::before {
         content: "";
@@ -449,6 +483,13 @@
 @section('content')
 
 <div class="armada-page">
+
+    @if($errors->has('armada'))
+        <div class="availability-popup" role="alert">
+            <span>⚠️ Kendaraan tidak tersedia, coba pilih kendaraan lain.</span>
+            <button type="button" aria-label="Tutup" onclick="this.parentElement.remove()">×</button>
+        </div>
+    @endif
 
     {{-- ========== HEADING ========== --}}
 
