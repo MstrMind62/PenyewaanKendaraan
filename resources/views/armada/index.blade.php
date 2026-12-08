@@ -484,8 +484,8 @@
                     <option value="Mobil" {{ request('kategori') == 'Mobil' ? 'selected' : '' }}>
                         Mobil
                     </option>
-                    <option value="HiAce" {{ request('kategori') == 'HiAce' ? 'selected' : '' }}>
-                        HiAce
+                    <option value="Shuttle/Travel" {{ request('kategori') == 'Shuttle/Travel' ? 'selected' : '' }}>
+                        Shuttle/Travel
                     </option>
                 </select>
             </form>

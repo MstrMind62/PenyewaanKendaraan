@@ -1035,7 +1035,7 @@
                     str_contains($nama, 'isuzu elf') ||
                     str_contains($nama, 'alphard')
                 ) {
-                    return 'HiAce';
+                    return 'Shuttle/Travel';
                 }
 
                 return 'Mobil';
@@ -1046,7 +1046,7 @@
             <button type="button" class="filter-chip active" data-filter="all">Semua</button>
             <button type="button" class="filter-chip" data-filter="Mobil">Mobil</button>
             <button type="button" class="filter-chip" data-filter="Motor">Motor</button>
-            <button type="button" class="filter-chip" data-filter="HiAce">HiAce</button>
+            <button type="button" class="filter-chip" data-filter="Shuttle/Travel">Shuttle/Travel</button>
         </div>
 
 
