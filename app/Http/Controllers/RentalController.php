@@ -140,9 +140,8 @@ Informasi Toko:
 - Jam operasional: Setiap hari, pukul 08.00–20.00 WIB.
 - Metode pembayaran: Transfer Bank, E-Wallet, atau QRIS (via Midtrans).
 - Layanan antar: Bisa ambil sendiri di lokasi atau diantar ke alamat.
-- Layanan supir: Motor tidak menyediakan layanan supir. Mobil dan HiAce/Travel dapat dipesan dengan supir (+Rp150.000/hari) jika tersedia.
+- Layanan supir: Motor tidak menyediakan layanan supir. Mobil dan Shuttle/Travel dapat dipesan dengan supir (+Rp150.000/hari) jika tersedia.
 - Aturan pengembalian: Kendaraan harus dikembalikan sesuai tanggal dan waktu sewa; keterlambatan dapat dikenakan biaya tambahan sesuai kebijakan rental.
-
 Daftar Kendaraan Tersedia Saat Ini (real-time dari database):
 {$armadaLines}{$knowledgeText}
 
@@ -221,7 +220,7 @@ PROMPT;
             return 'Rental buka setiap hari, pukul 08.00–20.00 WIB.';
         }
         if (str_contains($message, 'supir') || str_contains($message, 'driver')) {
-            return 'Motor tidak menyediakan layanan supir. Mobil dan HiAce dapat dipesan dengan supir (+Rp150.000/hari) jika tersedia.';
+            return 'Motor tidak menyediakan layanan supir. Mobil dan Shuttle/Travel dapat dipesan dengan supir (+Rp150.000/hari) jika tersedia.';
         }
         if (str_contains($message, 'bayar') || str_contains($message, 'pembayaran')) {
             return 'Pembayaran tersedia melalui Transfer Bank, E-Wallet, atau QRIS. Pembayaran harus dikonfirmasi sebelum pesanan diproses.';
@@ -377,20 +376,24 @@ PROMPT;
         $query = Armada::query();
 
         if ($r->filled('kategori')) {
-            $kategori = $r->string('kategori')->toString();
+            $kategoriLower = strtolower(trim($r->string('kategori')->toString()));
 
-            $kategoriLower = strtolower($kategori);
-
-            if (in_array($kategoriLower, ['hiace', 'travel'], true)) {
+            if (
+                str_contains($kategoriLower, 'shuttle') ||
+                str_contains($kategoriLower, 'travel') ||
+                str_contains($kategoriLower, 'hiace')
+            ) {
                 $query->where(function ($categoryQuery) {
-                    $categoryQuery->whereRaw('LOWER(tipe) LIKE ?', ['%hiace%'])
+                    $categoryQuery->whereRaw('LOWER(tipe) LIKE ?', ['%shuttle%'])
                         ->orWhereRaw('LOWER(tipe) LIKE ?', ['%travel%'])
+                        ->orWhereRaw('LOWER(tipe) LIKE ?', ['%hiace%'])
+                        ->orWhereRaw('LOWER(tipe) LIKE ?', ['%minibus%'])
                         ->orWhereRaw('LOWER(nama_kendaraan) LIKE ?', ['%isuzu elf%'])
                         ->orWhereRaw('LOWER(nama_kendaraan) LIKE ?', ['%alphard%']);
                 });
-            } elseif ($kategoriLower === 'motor') {
+            } elseif (str_contains($kategoriLower, 'motor')) {
                 $query->whereRaw('LOWER(tipe) LIKE ?', ['%motor%']);
-            } elseif ($kategoriLower === 'mobil') {
+            } elseif (str_contains($kategoriLower, 'mobil')) {
                 $query->where(function ($categoryQuery) {
                     $categoryQuery->whereRaw('LOWER(tipe) LIKE ?', ['%mobil%'])
                         ->orWhereRaw('LOWER(tipe) LIKE ?', ['%city car%'])

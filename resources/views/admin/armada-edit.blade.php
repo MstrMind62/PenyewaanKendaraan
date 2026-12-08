@@ -62,8 +62,7 @@
             @method('PUT')
             <div class="edit-fleet-grid">
                 <div class="edit-fleet-field"><label>Nama kendaraan *</label><input name="nama_kendaraan" value="{{ old('nama_kendaraan', $armada->nama_kendaraan) }}" required maxlength="120"></div>
-                <div class="edit-fleet-field"><label>Tipe kendaraan *</label><select name="tipe" required>@foreach(['Motor','Mobil','HiAce'] as $tipe)<option value="{{ $tipe }}" @selected(old('tipe', $armada->tipe) === $tipe)>{{ $tipe }}</option>@endforeach</select></div>
-                <div class="edit-fleet-field"><label>Plat nomor *</label><input name="plat_nomor" value="{{ old('plat_nomor', $armada->plat_nomor) }}" required maxlength="20" style="text-transform:uppercase"></div>
+<div class="edit-fleet-field"><label>Tipe kendaraan *</label><select name="tipe" required>@foreach(['Motor','Mobil','Shuttle/Travel'] as $tipe)<option value="{{ $tipe }}" @selected(old('tipe', $armada->tipe) === $tipe)>{{ $tipe }}</option>@endforeach</select></div>                <div class="edit-fleet-field"><label>Plat nomor *</label><input name="plat_nomor" value="{{ old('plat_nomor', $armada->plat_nomor) }}" required maxlength="20" style="text-transform:uppercase"></div>
                 <div class="edit-fleet-field"><label>Transmisi *</label><input name="transmisi" value="{{ old('transmisi', $armada->transmisi) }}" required maxlength="40"></div>
                 <div class="edit-fleet-field"><label>Warna unit *</label><input name="warna" value="{{ old('warna', $armada->warna) }}" required maxlength="30"></div>
                 <div class="edit-fleet-field"><label>Tahun kendaraan *</label><input type="number" name="tahun_kendaraan" value="{{ old('tahun_kendaraan', $armada->tahun_kendaraan) }}" min="1950" max="{{ date('Y') }}" required></div>
