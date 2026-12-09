@@ -73,7 +73,20 @@
             <div class="detail-item"><small>Tanggal sewa</small><strong>{{ $order->tanggalPemesanan->pluck('tanggal_sewa')->map(fn($date) => \Carbon\Carbon::parse($date)->format('d-m-Y'))->implode(', ') ?: $order->tanggal_sewa->format('d-m-Y') }}</strong></div>
             <div class="detail-item"><small>Durasi</small><strong>{{ $order->durasi }} hari</strong></div>
             <div class="detail-item"><small>Layanan</small><strong>Ambil sendiri di lokasi rental</strong></div>
-            <div class="detail-item"><small>Sopir</small><strong>{{ $order->sopir->nama ?? ($order->menggunakan_sopir ? 'Menunggu penugasan admin' : 'Tanpa sopir') }}</strong></div>
+
+            @php
+                $isMotorDetail    = str_contains(strtolower(trim($order->armada->tipe ?? '')), 'motor');
+                $pakaiSupirDetail = !$isMotorDetail && (
+                    (bool) ($order->menggunakan_sopir ?? false) ||
+                    !empty($order->sopir_id) ||
+                    !empty($order->id_sopir)
+                );
+            @endphp
+
+            @if($pakaiSupirDetail)
+                <div class="detail-item"><small>Sopir</small><strong>{{ $order->sopir->nama ?? 'Menunggu penugasan admin' }}</strong></div>
+            @endif
+
             <div class="detail-item"><small>Pembayaran</small><strong>{{ $order->pembayaran->status_pembayaran ?? 'Belum dicatat' }} ({{ $order->pembayaran->metode_pembayaran ?? '-' }})</strong></div>
         </div>
     </section>

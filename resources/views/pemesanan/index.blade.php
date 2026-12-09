@@ -705,6 +705,15 @@
                 </div>
 
                 {{-- Details --}}
+                @php
+                    $isMotor    = str_contains(strtolower(trim($o->armada->tipe ?? '')), 'motor');
+                    $pakaiSupir = !$isMotor && (
+                        (bool) ($o->menggunakan_sopir ?? false) ||
+                        !empty($o->sopir_id) ||
+                        !empty($o->id_sopir)
+                    );
+                @endphp
+
                 <div class="order-details">
 
                     <div class="detail-item">
@@ -729,7 +738,7 @@
                         <span class="detail-value">{{ $o->durasi }} Hari</span>
                     </div>
 
-                    <div class="detail-item">
+                    <div class="detail-item" @if(!$pakaiSupir) style="grid-column: 1 / -1;" @endif>
                         <span class="detail-label">
                             <span class="detail-icon">🚗</span> Layanan
                         </span>
@@ -738,14 +747,16 @@
                         </span>
                     </div>
 
-                    <div class="detail-item">
-                        <span class="detail-label">
-                            <span class="detail-icon">👤</span> Sopir
-                        </span>
-                        <span class="detail-value">
-                            {{ $o->sopir->nama ?? 'Belum ditugaskan' }}
-                        </span>
-                    </div>
+                    @if($pakaiSupir)
+                        <div class="detail-item">
+                            <span class="detail-label">
+                                <span class="detail-icon">👤</span> Sopir
+                            </span>
+                            <span class="detail-value">
+                                {{ $o->sopir->nama ?? 'Belum ditugaskan' }}
+                            </span>
+                        </div>
+                    @endif
 
                 </div>
 
