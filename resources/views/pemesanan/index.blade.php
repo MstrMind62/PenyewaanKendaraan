@@ -704,14 +704,10 @@
                     <p>{{ $o->armada->tipe ?? 'Informasi kendaraan tidak tersedia' }}</p>
                 </div>
 
-                {{-- Details --}}
                 @php
-                    $isMotor    = str_contains(strtolower(trim($o->armada->tipe ?? '')), 'motor');
-                    $pakaiSupir = !$isMotor && (
-                        (bool) ($o->menggunakan_sopir ?? false) ||
-                        !empty($o->sopir_id) ||
-                        !empty($o->id_sopir)
-                    );
+                    $isMotor          = str_contains(strtolower(trim($o->armada->tipe ?? '')), 'motor');
+                    $menggunakanSopir = filter_var($o->menggunakan_sopir ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $pakaiSupir       = !$isMotor && ($menggunakanSopir || !empty($o->sopir?->nama));
                 @endphp
 
                 <div class="order-details">
@@ -758,60 +754,6 @@
                         </div>
                     @endif
 
-                </div>
-
-                {{-- Total --}}
-                <div class="order-total">
-                    <span class="detail-label">Total Pembayaran</span>
-                    <span class="detail-value">
-                        Rp{{ number_format($o->total_biaya, 0, ',', '.') }}
-                    </span>
-                </div>
-
-                {{-- Payment Info --}}
-                <div class="order-payment">
-                    <h3>Informasi Pembayaran</h3>
-                    @if($o->status === 'Menunggu Pembayaran' && $o->created_at)
-                        <p class="payment-info payment-deadline" data-payment-deadline="{{ $o->created_at->copy()->addMinutes(15)->toIso8601String() }}" style="display:block;margin-bottom:5px;color:#B45309;font-weight:700;">
-                            Waktu pembayaran tersisa: <strong class="payment-countdown">15:00</strong>
-                        </p>
-                    @endif
-                    <p class="payment-info">
-                        Status:
-                        <strong>{{ $o->pembayaran->status_pembayaran ?? 'Belum dicatat' }}</strong>
-                    </p>
-                    <p class="payment-info" style="margin-top:5px;">
-                        Metode:
-                        <strong>{{ $o->pembayaran->metode_pembayaran ?? '-' }}</strong>
-                    </p>
-
-                    @if($o->status === 'Menunggu Pembayaran')
-                        <form
-                            method="POST"
-                            action="{{ route('booking.pay', $o) }}"
-                            class="order-actions"
-                            style="padding: 12px 0 0;"
-                        >
-                            @csrf
-                            <select name="metode_pembayaran" required>
-                                <option value="Transfer Bank"
-                                    @selected(($o->pembayaran->metode_pembayaran ?? '') === 'Transfer Bank')>
-                                    Transfer Bank
-                                </option>
-                                <option value="E-Wallet"
-                                    @selected(($o->pembayaran->metode_pembayaran ?? '') === 'E-Wallet')>
-                                    E-Wallet
-                                </option>
-                                <option value="QRIS"
-                                    @selected(($o->pembayaran->metode_pembayaran ?? '') === 'QRIS')>
-                                    QRIS
-                                </option>
-                            </select>
-                            <button type="submit" class="btn-payment">
-                                Pilih Metode Pembayaran
-                            </button>
-                        </form>
-                    @endif
                 </div>
 
                 {{-- Cancel --}}
